@@ -10,10 +10,10 @@ type Message = {
 };
 type Mode = "chat" | "cowork" | "computer";
 
-const MODES: { id: Mode; label: string; desc: string }[] = [
-  { id: "chat", label: "Chat", desc: "Conversación rápida" },
-  { id: "cowork", label: "Cowork", desc: "Código e informes" },
-  { id: "computer", label: "Computer", desc: "Apps y trabajo pesado" },
+const MODES: { id: Mode; label: string }[] = [
+  { id: "chat", label: "Chat" },
+  { id: "cowork", label: "Cowork" },
+  { id: "computer", label: "Computer" },
 ];
 
 export default function Home() {
@@ -59,24 +59,25 @@ export default function Home() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur px-4 py-3">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight">Free AI Agent</h1>
-            <p className="text-xs text-slate-400">Chat · Cowork · Computer</p>
+    <main className="flex min-h-screen flex-col bg-[#f2f2f7] dark:bg-black">
+      <header className="sticky top-0 z-10 border-b border-black/5 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-black/80">
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#007aff] text-white font-bold text-sm shadow-sm">
+              AI
+            </div>
+            <span className="text-[17px] font-semibold tracking-tight">Free AI Agent</span>
           </div>
-          <div className="flex gap-1 rounded-lg bg-slate-800 p-1">
+          <div className="flex rounded-lg bg-[#e5e5ea] p-0.5 dark:bg-[#2c2c2e]">
             {MODES.map((m) => (
               <button
                 key={m.id}
                 onClick={() => setMode(m.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded-md px-3 py-1 text-[13px] font-medium transition-all duration-200 ${
                   mode === m.id
-                    ? "bg-violet-600 text-white shadow"
-                    : "text-slate-300 hover:bg-slate-700"
+                    ? "bg-white text-[#007aff] shadow-sm dark:bg-[#3a3a3c] dark:text-[#0a84ff]"
+                    : "text-[#8e8e93] hover:text-[#1c1c1e] dark:hover:text-white"
                 }`}
-                title={m.desc}
               >
                 {m.label}
               </button>
@@ -85,35 +86,39 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="mx-auto max-w-3xl space-y-4">
+      <div className="flex-1 overflow-y-auto px-4 py-4">
+        <div className="mx-auto max-w-2xl space-y-3">
           {messages.length === 0 && (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center text-sm text-slate-400">
-              Modo <span className="font-medium text-violet-400">{MODES.find((m) => m.id === mode)?.label}</span>: escribe un mensaje para empezar.
+            <div className="animate-spring rounded-2xl bg-white p-6 text-center shadow-sm dark:bg-[#1c1c1e]">
+              <p className="text-[15px] text-[#8e8e93]">
+                Modo <span className="font-semibold text-[#007aff] dark:text-[#0a84ff]">{MODES.find((m) => m.id === mode)?.label}</span>
+              </p>
+              <p className="mt-1 text-[13px] text-[#8e8e93]">Escribe un mensaje para empezar.</p>
             </div>
           )}
           {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div
+              key={i}
+              className={`flex animate-fade-slide ${m.role === "user" ? "justify-end" : "justify-start"}`}
+            >
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${
+                className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed ${
                   m.role === "user"
-                    ? "bg-violet-600 text-white"
-                    : "bg-slate-800 text-slate-100 shadow-lg"
+                    ? "bg-[#007aff] text-white shadow-sm"
+                    : "bg-white text-[#1c1c1e] shadow-sm dark:bg-[#1c1c1e] dark:text-white"
                 }`}
               >
-                {m.content}
+                <p className="whitespace-pre-wrap">{m.content}</p>
                 {m.toolCalls && m.toolCalls.length > 0 && (
-                  <details className="mt-2 text-xs text-slate-400">
-                    <summary className="cursor-pointer hover:text-slate-200">
-                      Herramientas usadas ({m.toolCalls.length})
-                    </summary>
-                    <div className="mt-1 space-y-2">
+                  <details className="mt-2 text-[12px] opacity-70">
+                    <summary className="cursor-pointer font-medium">Herramientas ({m.toolCalls.length})</summary>
+                    <div className="mt-1 space-y-1.5">
                       {m.toolCalls.map((tc, j) => (
-                        <div key={j} className="rounded border border-slate-700 bg-slate-900/60 p-2">
-                          <div className="font-mono font-semibold text-violet-300">
-                            {tc.name}({JSON.stringify(tc.args)})
+                        <div key={j} className="rounded-xl bg-black/5 p-2 dark:bg-white/5">
+                          <div className="font-mono text-[11px] font-semibold text-[#007aff] dark:text-[#0a84ff]">
+                            {tc.name}
                           </div>
-                          <div className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-slate-300">
+                          <div className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap text-[11px]">
                             {tc.result}
                           </div>
                         </div>
@@ -125,14 +130,18 @@ export default function Home() {
             </div>
           ))}
           {loading && (
-            <div className="flex justify-start">
-              <div className="rounded-2xl bg-slate-800 px-4 py-2 text-sm text-slate-400 shadow-lg">
-                Pensando…
+            <div className="flex justify-start animate-fade-slide">
+              <div className="rounded-2xl bg-white px-4 py-2.5 text-[15px] text-[#8e8e93] shadow-sm dark:bg-[#1c1c1e]">
+                <span className="inline-flex gap-1">
+                  <span className="animate-pulse">●</span>
+                  <span className="animate-pulse" style={{ animationDelay: "0.2s" }}>●</span>
+                  <span className="animate-pulse" style={{ animationDelay: "0.4s" }}>●</span>
+                </span>
               </div>
             </div>
           )}
           {error && (
-            <div className="rounded-lg border border-red-500/40 bg-red-950/40 p-3 text-sm text-red-300">
+            <div className="animate-spring rounded-2xl bg-red-50 p-3 text-[13px] text-red-600 shadow-sm dark:bg-red-950/30 dark:text-red-400">
               {error}
             </div>
           )}
@@ -140,10 +149,10 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="border-t border-slate-800 bg-slate-900/80 px-4 py-3">
-        <div className="mx-auto flex max-w-3xl gap-2">
+      <div className="sticky bottom-0 border-t border-black/5 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-black/80">
+        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3">
           <input
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="flex-1 rounded-full border border-[#e5e5ea] bg-white px-4 py-2.5 text-[15px] text-[#1c1c1e] placeholder-[#8e8e93] transition focus:border-[#007aff] focus:outline-none focus:ring-2 focus:ring-[#007aff]/20 dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-white dark:placeholder-[#8e8e93]"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -152,15 +161,17 @@ export default function Home() {
                 send();
               }
             }}
-            placeholder="Escribe un mensaje…"
+            placeholder="Mensaje"
             disabled={loading}
           />
           <button
             onClick={send}
             disabled={loading || !input.trim()}
-            className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-violet-500 disabled:opacity-50"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#007aff] text-white shadow-sm transition hover:bg-[#0066d6] active:scale-95 disabled:opacity-40 dark:bg-[#0a84ff]"
           >
-            Enviar
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
           </button>
         </div>
       </div>
