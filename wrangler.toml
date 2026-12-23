@@ -1,0 +1,15 @@
+name = "free-ai-agent"
+main = ".open-next/worker.js"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[[services]]
+binding = "WORKER_SELF_REFERENCE"
+service = "free-ai-agent"
+
+[vars]
+# Set OPENROUTER_API_KEY as a secret: wrangler secret put OPENROUTER_API_KEY
