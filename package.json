@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "pages:build": "npx @opennextjs/cloudflare build",
+    "pages:deploy": "npx @opennextjs/cloudflare deploy",
+    "pages:preview": "npx @opennextjs/cloudflare preview"
   },
   "dependencies": {
     "next": "^16.4.6",
