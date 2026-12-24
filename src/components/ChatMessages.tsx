@@ -17,21 +17,23 @@ export default function ChatMessages({
   onSuggestion: (text: string) => void;
 }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-6">
       {messages.length === 0 && <EmptyState mode={mode} onSuggestion={onSuggestion} />}
 
       {messages.map((m, i) => (
-        <div key={i} className={`flex animate-fade-slide ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+        <div key={i} className={`flex animate-rise ${m.role === "user" ? "justify-end" : "justify-start"}`}>
           {m.role === "user" ? (
-            <div className="max-w-[85%] rounded-[22px] rounded-br-[8px] bg-[#007aff] px-4 py-2.5 text-[15px] leading-relaxed text-white shadow-[0_2px_8px_rgba(0,122,255,0.25)]">
+            <div className="max-w-[88%] rounded-2xl rounded-br-md bg-gradient-to-br from-primary to-[#6d28d9] px-4 py-2.5 text-[15px] leading-relaxed text-primary-foreground shadow-[0_8px_20px_-10px_rgb(var(--glow)/0.8)]">
               <p className="whitespace-pre-wrap break-words">{m.content}</p>
             </div>
           ) : (
-            <div className="flex w-full max-w-full gap-3">
-              <div className="mt-0.5 hidden h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-b from-[#1a8cff] to-[#0066d6] text-[11px] font-bold text-white sm:grid">
-                AI
+            <div className="flex w-full gap-3">
+              <div className="mt-0.5 hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card text-primary shadow-sm sm:grid" aria-hidden="true">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+                </svg>
               </div>
-              <div className="min-w-0 flex-1 text-[15px] leading-relaxed">
+              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3 text-[15px] shadow-[0_2px_14px_-8px_rgb(var(--glow)/0.35)] sm:px-5 sm:py-3.5">
                 <Markdown text={m.content} />
                 {m.toolCalls && m.toolCalls.length > 0 && <Tools toolCalls={m.toolCalls} />}
               </div>
@@ -41,21 +43,26 @@ export default function ChatMessages({
       ))}
 
       {loading && (
-        <div className="flex animate-fade-slide items-center gap-3">
-          <div className="hidden h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-b from-[#1a8cff] to-[#0066d6] text-[11px] font-bold text-white sm:grid">
-            AI
+        <div className="flex animate-rise items-center gap-3" role="status" aria-label="Escribiendo">
+          <div className="hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card text-primary shadow-sm sm:grid" aria-hidden="true">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+            </svg>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.06)] dark:bg-[#1c1c1e]">
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#8e8e93] [animation-delay:-0.3s]" />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#8e8e93] [animation-delay:-0.15s]" />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#8e8e93]" />
+          <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3.5">
+            <span className="dot h-2 w-2 rounded-full bg-primary" />
+            <span className="dot h-2 w-2 rounded-full bg-primary [animation-delay:0.15s]" />
+            <span className="dot h-2 w-2 rounded-full bg-primary [animation-delay:0.3s]" />
           </div>
         </div>
       )}
 
       {error && (
-        <div className="animate-spring rounded-2xl border border-red-200/60 bg-red-50 px-4 py-3 text-[13px] text-red-600 dark:border-red-500/20 dark:bg-red-950/40 dark:text-red-400">
-          {error}
+        <div role="alert" className="animate-rise flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-[13px] text-danger">
+          <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+            <path d="M12 8v5M12 16.5h.01M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+          </svg>
+          <span>{error}</span>
         </div>
       )}
     </div>
