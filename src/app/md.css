@@ -75,6 +75,49 @@
   border-top: 1px solid var(--border);
 }
 
+/* GFM tables */
+.md-table-wrap {
+  margin: 0.9em 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: rgb(var(--glow) / 0.04);
+  -webkit-overflow-scrolling: touch;
+}
+
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+.md-th,
+.md-td {
+  padding: 0.6em 0.75em;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.md-th {
+  background: var(--primary-soft);
+  color: var(--foreground);
+  font-weight: 600;
+  font-size: 0.92em;
+  letter-spacing: 0.01em;
+}
+
+.md-td {
+  border-top: 1px solid var(--border);
+}
+
+.md-table tbody tr:nth-child(even) .md-td {
+  background: rgb(var(--glow) / 0.04);
+}
+
+.md-th strong { font-weight: 700; color: inherit; }
+
 .md-link {
   color: var(--primary);
   font-weight: 500;
