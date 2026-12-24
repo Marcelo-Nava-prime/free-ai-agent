@@ -19,7 +19,7 @@ async function runModel(
   maxIters: number,
 ): Promise<{ reply: string; toolCalls: ToolLog[] }> {
   const messages = baseMessages.slice();
-  const toolCallsLog : ToolLog[] = [];
+  const toolCallsLog: ToolLog[] = [];
 
   for (let i = 0; i < maxIters; i++) {
     const completion = await client.chat.completions.create({
@@ -44,7 +44,7 @@ async function runModel(
           args = {};
         }
         const result = await executeTool(tc.function.name, args);
-        toolCallsLog.push({ name: tc.function.name, args: args, result });
+        toolCallsLog.push({ name: tc.function.name, args, result });
         messages.push({
           role: "tool",
           tool_call_id: tc.id,
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     const mode: Mode = body.mode === "cowork" || body.mode === "computer" ? body.mode : "chat";
 
     const { client, model, fallbacks } = getLLMClient(mode);
-    const systemPrompt = SYSTEM_PROMPTSQmode];
+    const systemPrompt = SYSTEM_PROMPTS[mode];
 
     const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
       { role: "system", content: systemPrompt },
