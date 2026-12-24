@@ -21,19 +21,19 @@ export default function ChatMessages({
       {messages.length === 0 && <EmptyState mode={mode} onSuggestion={onSuggestion} />}
 
       {messages.map((m, i) => (
-        <div key={i} className={`flex animate-rise ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+        <div key={i} className={`flex animate-spring ${m.role === "user" ? "justify-end" : "justify-start"}`}>
           {m.role === "user" ? (
-            <div className="max-w-[88%] rounded-2xl rounded-br-md bg-gradient-to-br from-primary to-[#6d28d9] px-4 py-2.5 text-[15px] leading-relaxed text-primary-foreground shadow-[0_8px_20px_-10px_rgb(var(--glow)/0.8)]">
+            <div className="max-w-[88%] rounded-[20px] rounded-br-[6px] bg-gradient-to-br from-primary to-[#6d28d9] px-4 py-2.5 text-[15px] leading-relaxed text-primary-foreground shadow-[0_8px_20px_-10px_rgb(var(--glow)/0.8)]">
               <p className="whitespace-pre-wrap break-words">{m.content}</p>
             </div>
           ) : (
             <div className="flex w-full gap-3">
-              <div className="mt-0.5 hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card text-primary shadow-sm sm:grid" aria-hidden="true">
+              <div className="mt-0.5 hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card/85 text-primary shadow-sm backdrop-blur-xl sm:grid" aria-hidden="true">
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
                   <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
                 </svg>
               </div>
-              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3 text-[15px] shadow-[0_2px_14px_-8px_rgb(var(--glow)/0.35)] sm:px-5 sm:py-3.5">
+              <div className="min-w-0 flex-1 rounded-[20px] rounded-tl-[6px] border border-border bg-card/85 px-4 py-3 text-[15px] shadow-[0_2px_14px_-8px_rgb(var(--glow)/0.35)] backdrop-blur-xl sm:px-5 sm:py-3.5">
                 <Markdown text={m.content} />
                 {m.toolCalls && m.toolCalls.length > 0 && <Tools toolCalls={m.toolCalls} />}
               </div>
@@ -43,13 +43,13 @@ export default function ChatMessages({
       ))}
 
       {loading && (
-        <div className="flex animate-rise items-center gap-3" role="status" aria-label="Escribiendo">
-          <div className="hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card text-primary shadow-sm sm:grid" aria-hidden="true">
+        <div className="flex animate-spring items-center gap-3" role="status" aria-label="Escribiendo">
+          <div className="hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card/85 text-primary shadow-sm backdrop-blur-xl sm:grid" aria-hidden="true">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
             </svg>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3.5">
+          <div className="inline-flex items-center gap-1.5 rounded-[20px] rounded-tl-[6px] border border-border bg-card/85 px-4 py-3.5 backdrop-blur-xl">
             <span className="dot h-2 w-2 rounded-full bg-primary" />
             <span className="dot h-2 w-2 rounded-full bg-primary [animation-delay:0.15s]" />
             <span className="dot h-2 w-2 rounded-full bg-primary [animation-delay:0.3s]" />
@@ -58,7 +58,7 @@ export default function ChatMessages({
       )}
 
       {error && (
-        <div role="alert" className="animate-rise flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-[13px] text-danger">
+        <div role="alert" className="animate-alert flex items-start gap-2.5 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3 text-[13px] text-danger backdrop-blur-xl">
           <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
             <path d="M12 8v5M12 16.5h.01M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
           </svg>
