@@ -6,10 +6,13 @@ import { toolDefinitions, executeTool } from "@/lib/tools";
 type Msg = { role: "user" | "assistant" | "system" | "tool"; content: string; name?: string; tool_call_id?: string };
 type ToolLog = { name: string; args: Record<string, unknown>; result: string };
 
+const FORMAT_NOTE =
+  " Reply in the user's language. Format replies in Markdown (headings, lists, bold, tables). When you use a table, write GitHub-style Markdown with a header row and a |---| separator row, and keep cells short.";
+
 const SYSTEM_PROMPTS: Record<Mode, string> = {
-  chat: "You are a helpful, friendly AI assistant. Answer questions clearly and concisely. Use tools only when needed.",
-  cowork: "You are a capable AI coworker. Help with coding, writing reports, and practical tasks. Use tools (web_search, get_page, calculator) when they help. Be thorough but concise.",
-  computer: "You are an advanced AI engineer. Help build apps, analyze complex problems, and do heavy work. Use all available tools. Plan before acting and verify results.",
+  chat: "You are a helpful, friendly AI assistant. Answer questions clearly and concisely. Use tools only when needed." + FORMAT_NOTE,
+  cowork: "You are a capable AI coworker. Help with coding, writing reports, and practical tasks. Use tools (web_search, get_page, calculator) when they help. Be thorough but concise." + FORMAT_NOTE,
+  computer: "You are an advanced AI engineer. Help build apps, analyze complex problems, and do heavy work. Use all available tools. Plan before acting and verify results." + FORMAT_NOTE,
 };
 
 async function runModel(
