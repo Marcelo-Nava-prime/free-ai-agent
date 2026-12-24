@@ -23,7 +23,7 @@ export default function ChatMessages({
       {messages.map((m, i) => (
         <div key={i} className={`flex animate-spring ${m.role === "user" ? "justify-end" : "justify-start"}`}>
           {m.role === "user" ? (
-            <div className="max-w-[88%] rounded-[20px] rounded-br-[6px] bg-gradient-to-br from-primary to-[#6d28d9] px-4 py-2.5 text-[15px] leading-relaxed text-primary-foreground shadow-[0_8px_20px_-10px_rgb(var(--glow)/0.8)]">
+            <div className="max-w-[88%] rounded-[20px] rounded-br-[6px] bg-gradient-to-br from-primary to-accent px-4 py-2.5 text-[15px] leading-relaxed text-primary-foreground shadow-[0_8px_20px_-10px_rgb(var(--glow)/0.8)]">
               <p className="whitespace-pre-wrap break-words">{m.content}</p>
             </div>
           ) : (
