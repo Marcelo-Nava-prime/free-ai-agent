@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { inline } from "./mdInline";
-import { FENCE, H, HR, LIST, isStart } from "./mdBlocks";
+import { FENCE, H, HR, LIST, isStart, isTableStart, splitRow, tableAligns } from "./mdBlocks";
 
 function join(buf: string[], p: string): ReactNode {
   return buf.map((l, i) => (
@@ -40,6 +40,44 @@ export default function Markdown({ text }: { text: string }) {
     } else if (HR.test(line)) {
       out.push(<hr key={key++} className="md-hr" />);
       i++;
+    } else if (isTableStart(lines, i)) {
+      const head = splitRow(lines[i]);
+      const aligns = tableAligns(lines[i + 1]);
+      const k = key++;
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|") && !isStart(lines[i])) {
+        rows.push(splitRow(lines[i]));
+        i++;
+      }
+      out.push(
+        <div key={k} className="md-table-wrap">
+          <table className="md-table">
+            <thead>
+              <tr>
+                {head.map((c, j) => (
+                  <th key={j} className="md-th" style={{ textAlign: aligns[j] }}>
+                    {inline(c, `th${k}-${j}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            {rows.length > 0 && (
+              <tbody>
+                {rows.map((r, ri) => (
+                  <tr key={ri}>
+                    {head.map((_, j) => (
+                      <td key={j} className="md-td" style={{ textAlign: aligns[j] }}>
+                        {r[j] !== undefined ? inline(r[j], `td${k}-${ri}-${j}`) : ""}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            )}
+          </table>
+        </div>,
+      );
     } else if (/^\s*>\s?/.test(line)) {
       const buf: string[] = [];
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ""));
@@ -60,7 +98,7 @@ export default function Markdown({ text }: { text: string }) {
         : <ul key={key++} className="md-list md-ul">{items}</ul>);
     } else {
       const para: string[] = [];
-      while (i < lines.length && lines[i].trim() && (para.length === 0 || !isStart(lines[i]))) para.push(lines[i++]);
+      while (i < lines.length && lines[i].trim() && (para.length === 0 || (!isStart(lines[i]) && !isTableStart(lines, i)))) para.push(lines[i++]);
       out.push(<p key={key++} className="md-p">{join(para, `p${key}`)}</p>);
     }
   }
