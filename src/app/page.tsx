@@ -51,7 +51,7 @@ export default function Home() {
   return (
     <main className="flex min-h-dvh flex-col">
       <ChatHeader mode={mode} onMode={setMode} />
-      <div className="flex-1 px-4 pb-6 pt-5">
+      <div className="flex-1 px-4 pb-4 pt-5">
         <ChatMessages
           messages={messages}
           loading={loading}
