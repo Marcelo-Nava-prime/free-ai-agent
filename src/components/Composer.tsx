@@ -18,14 +18,14 @@ export default function Composer({
             e.preventDefault();
             onSend();
           }}
-          className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 pl-4 shadow-[0_12px_32px_-16px_rgb(var(--glow)/0.55)] transition-shadow duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/30"
+          className="spring-fast flex items-center gap-2 rounded-[22px] border border-border bg-card/85 p-2 pl-4 shadow-[0_12px_32px_-16px_rgb(var(--glow)/0.55)] backdrop-blur-2xl backdrop-saturate-150 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/30"
         >
           <label htmlFor="prompt" className="sr-only">
             Escribe tu mensaje
           </label>
           <input
             id="prompt"
-            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-foreground caret-primary outline-none placeholder:text-muted-foreground"
             value={input}
             onChange={(e) => onInput(e.target.value)}
             placeholder="Escribe tu mensaje…"
@@ -36,7 +36,7 @@ export default function Composer({
             type="submit"
             disabled={loading || empty}
             aria-label="Enviar mensaje"
-            className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-6px_rgb(var(--glow)/0.8)] transition duration-200 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:cursor-not-allowed disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
+            className="spring-fast grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-6px_rgb(var(--glow)/0.8)] hover:scale-105 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-90 disabled:cursor-not-allowed disabled:scale-100 disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-none"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 19V5M5 12l7-7 7 7" />
