@@ -22,8 +22,32 @@ export function getLLMClient(mode: Mode = "chat"): {
   fallbacks: string[];
   provider: Provider;
 } {
-  const groqKey = process.env.GROQ_API_KEY>ÂˆÛÛœÝÜ’Ù^HH›ØÙ\ÜË™[‹“ÔS”“ÕUT—ÐTWÒÑVNÂ‚ˆYˆ
-Ü›ÜRÙ^H	‰ˆ[ÙHOOH˜Ú]ŠHÂˆ™]\›ˆÂˆÛY[ˆ™]ÈÜ[RJÈ\RÙ^NˆÜ›ÜRÙ^K˜\ÙUT“ˆšÎ‹ËØ\K™Ü›ÜK˜ÛÛKÛÜ[˜ZKÝŒHˆJKˆ[Ù[ˆ›ØÙ\ÜË™[‹‘Ô“ÔWÓSÑS›[XKLËŒËMÌ‹]™\œØ][H‹ˆ˜[˜XÚÜÎˆ×Kˆ›ÝšY\Žˆ™Ü›ÜH‹ˆNÂˆBˆYˆ
-Ü’Ù^JHÂˆÛÛœÝ[Ù[HSÑWÓSÑSÖÛ[ÙWNÂˆ™]\›ˆÂˆÛY[ˆ™]ÈÜ[RJˆ\RÙ^NˆÜ’Ù^Kˆ˜\ÙUT“ˆšÎ‹ËÛÜ[œ›Ý]\‹˜ZKØ\KÝŒH‹ˆY˜][XY\œÎˆÂˆ’T™Y™\™\ˆŽˆš‹ËÛØØ[ÜÝŒÌ‹ˆ–U]HŽˆ‘œ™YHRHYÙ[‹ˆKˆJKˆ[Ù[ˆ˜[˜XÚÜÎˆSPÒ×ÓSÑSÖÛ[ÙWK™š[\Š
-JHOˆHOOH[Ù[
-Kˆ›ÝšY\Žˆ›Ü[œ›Ý]\ˆ‹ˆNÂˆBˆ›ÝÈ™]È\œ›ÜŠ“›ÈHTHÙ^H›Ý[™ˆÙ]Ô“ÔWÐTWÒÑVHÜˆÔS”“ÕUT—ÐTWÒÑVH[ˆ™[‹›ØØ[ŠNÂŸB
+  const groqKey = process.env.GROQ_API_KEY;
+  const orKey = process.env.OPENROUTER_API_KEY;
+
+  if (groqKey && mode === "chat") {
+    return {
+      client: new OpenAI({ apiKey: groqKey, baseURL: "https://api.groq.com/openai/v1" }),
+      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      fallbacks: [],
+      provider: "groq",
+    };
+  }
+  if (orKey) {
+    const model = MODE_MODELS[mode];
+    return {
+      client: new OpenAI({
+        apiKey: orKey,
+        baseURL: "https://openrouter.ai/api/v1",
+        defaultHeaders: {
+          "HTTP-Referer": "http://localhost:3000",
+          "X-Title": "Free AI Agent",
+        },
+      }),
+      model,
+      fallbacks: FALLBACK_MODELS[mode].filter((m) => m !== model),
+      provider: "openrouter",
+    };
+  }
+  throw new Error("No LLM API key found. Set GROQ_API_KEY or OPENROUTER_API_KEY in .env.local");
+}
