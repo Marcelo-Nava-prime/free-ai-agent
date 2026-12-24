@@ -13,11 +13,12 @@ export default function ChatHeader({
   mode: Mode;
   onMode: (m: Mode) => void;
 }) {
+  const activeIndex = Math.max(0, MODES.findIndex((m) => m.id === mode));
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-2xl backdrop-saturate-150">
       <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-4px_rgb(var(--glow)/0.6)]">
+          <div className="spring grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-4px_rgb(var(--glow)/0.6)]">
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
             </svg>
@@ -28,7 +29,12 @@ export default function ChatHeader({
           </div>
         </div>
 
-        <div role="tablist" aria-label="Modo" className="flex w-full rounded-full border border-border bg-muted p-1 sm:w-auto">
+        <div role="tablist" aria-label="Modo" className="relative grid w-full grid-cols-3 rounded-full border border-border bg-muted/80 p-1 shadow-inner backdrop-blur-xl sm:w-auto">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-card shadow-[0_2px_8px_rgb(0_0_0/0.08)] ring-1 ring-border transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
           {MODES.map((m) => {
             const active = mode === m.id;
             return (
@@ -37,9 +43,9 @@ export default function ChatHeader({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onMode(m.id)}
-                className={`flex-1 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-none sm:px-4 ${
+                className={`spring-fast relative z-10 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-center text-[13px] font-medium active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 ${
                   active
-                    ? "bg-card text-primary shadow-sm ring-1 ring-border"
+                    ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
