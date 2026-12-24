@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "opennextjs-cloudflare build",
+    "build": "node scripts/cf-build.mjs",
     "start": "next start",
     "lint": "eslint",
     "pages:build": "npx @opennextjs/cloudflare build",
