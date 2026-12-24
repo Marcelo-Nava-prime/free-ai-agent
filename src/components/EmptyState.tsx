@@ -25,7 +25,7 @@ export default function EmptyState({
         <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"> hoy</span>?
       </h1>
       <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-        {current.hint} Pregunta, busca en la web y calcula sin salir del chat.
+        {current.hint}
       </p>
 
       <div className="mt-8 grid w-full max-w-xl gap-2.5 text-left sm:grid-cols-3">
