@@ -24,7 +24,7 @@ export default function ChatHeader({
             </svg>
           </div>
           <div className="leading-tight">
-            <p className="font-display text-[17px] font-semibold tracking-tight">Free AI Agent</p>
+            <p className="font-display text-[17px] font-semibold tracking-tight">Betas</p>
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Gratis · con búsqueda web</p>
           </div>
         </div>

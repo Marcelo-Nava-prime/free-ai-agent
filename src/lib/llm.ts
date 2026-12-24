@@ -41,7 +41,7 @@ export function getLLMClient(mode: Mode = "chat"): {
         baseURL: "https://openrouter.ai/api/v1",
         defaultHeaders: {
           "HTTP-Referer": "http://localhost:3000",
-          "X-Title": "Free AI Agent",
+          "X-Title": "Betas",
         },
       }),
       model,

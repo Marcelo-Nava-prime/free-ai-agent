@@ -13,7 +13,7 @@ const sourceCodePro = Source_Code_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "Free AI Agent",
+  title: "Betas",
   description: "Agente de IA gratuito con modos Chat, Cowork y Computer.",
 };
 
