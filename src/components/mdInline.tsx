@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-const SRC =
-  "(`[^`\\n]+`)|(\\*\\*[^*\\n]+\\*\\*)|(__[^_\\n]+__)|(~~[^~\\n]+~~)|(\\*[^*\\n]+\\*)|(\\b_[^_\\n]+_\\b)|(\\[[^\\]\\n]+\\]\\((https?:\\/\\/[^)\\s]+)\\))";
+const RE =
+  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\b_[^_\n]+_\b)|(\[[^\]\n]+\]\((https?:\/\/[^)\s]+)\))/g;
 
 export function inline(text: string, prefix = ""): ReactNode[] {
-  const re = new RegExp(SRC, "g");
+  const re = new RegExp(RE.source, "g");
   const nodes: ReactNode[] = [];
   let last = 0;
   let k = 0;
