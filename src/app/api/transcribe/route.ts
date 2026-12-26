@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const runtime = "nodejs";
 
 const WHISPER_MODELS = ["openai/whisper-large-v3-turbo", "openai/whisper-1"];
+
+type AiBinding = {
+  run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+};
 
 function formatFromMime(mime: string): string {
   const base = mime.split(";")[0].trim().toLowerCase();
@@ -32,12 +37,25 @@ function formatFromMime(mime: string): string {
   }
 }
 
-export async function POST(req: Request) {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) {
-    return NextResponse.json({ error: "Falta configurar la clave de OpenRouter." }, { status: 500 });
+// Free Whisper on Cloudflare Workers AI. Returns null when the binding is unavailable.
+async function transcribeWithWorkersAI(base64: string): Promise<string | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const ai = (env as unknown as { AI?: AiBinding }).AI;
+    if (!ai) return null;
+    const out = await ai.run("@cf/openai/whisper-large-v3-turbo", {
+      audio: base64,
+      task: "transcribe",
+      vad_filter: true,
+    });
+    const text = out && typeof out === "object" && "text" in out ? (out as { text?: unknown }).text : "";
+    return typeof text === "string" ? text.trim() : "";
+  } catch {
+    return null;
   }
+}
 
+export async function POST(req: Request) {
   try {
     const form = await req.formData();
     const audio = form.get("audio");
@@ -55,6 +73,21 @@ export async function POST(req: Request) {
 
     const format = formatFromMime(file.type || "audio/webm");
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+
+    // 1) Whisper on Cloudflare Workers AI (no extra key or balance needed).
+    const aiText = await transcribeWithWorkersAI(base64);
+    if (aiText !== null) {
+      if (!aiText) {
+        return NextResponse.json({ error: "No se reconoció voz en el audio." }, { status: 422 });
+      }
+      return NextResponse.json({ text: aiText });
+    }
+
+    // 2) Fallback: Whisper through OpenRouter.
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) {
+      return NextResponse.json({ error: "Falta configurar la clave de OpenRouter." }, { status: 500 });
+    }
 
     let lastError = "No se pudo transcribir el audio.";
     for (const model of WHISPER_MODELS) {
@@ -86,7 +119,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ text });
     }
 
-    return NextResponse.json({ error: lastError }, { status: 502 });
+    const friendly = /balance|credits/i.test(lastError)
+      ? "El servicio de voz no está disponible ahora. Prueba más tarde."
+      : lastError;
+    return NextResponse.json({ error: friendly }, { status: 502 });
   } catch (e) {
     return NextResponse.json(
       { error: (e as Error).message || "No se pudo transcribir el audio." },
