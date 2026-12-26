@@ -63,7 +63,21 @@ export default function Home() {
           <div ref={bottomRef} />
         </div>
       </div>
-      <Composer input={input} loading={loading} onInput={setInput} onSend={() => send()} />
+      <Composer
+        input={input}
+        loading={loading}
+        onInput={setInput}
+        onSend={() => send()}
+        onVoice={(text) => {
+          const base = input.trim();
+          const full = base ? `${base} ${text}` : text;
+          if (loading) {
+            setInput(full);
+            return;
+          }
+          void send(full);
+        }}
+      />
     </main>
   );
 }
