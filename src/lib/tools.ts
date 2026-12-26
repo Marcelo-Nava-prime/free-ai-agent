@@ -50,7 +50,7 @@ async function webSearch(query: string): Promise<string> {
 
   try {
     const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-    const r = await fetch(ddgUrl, { headers: { "User-Agent": "FreeAIAgent/1.0" } });
+    const r = await fetch(ddgUrl, { headers: { "User-Agent": "Betas/1.0" } });
     const data = await r.json();
     if (data.AbstractText) {
       results.push(`[DuckDuckGo] ${data.AbstractText}\nSource: ${data.AbstractURL}`);
@@ -66,7 +66,7 @@ async function webSearch(query: string): Promise<string> {
 
   try {
     const wikiUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&namespace=0&format=json`;
-    const r = await fetch(wikiUrl, { headers: { "User-Agent": "FreeAIAgent/1.0" } });
+    const r = await fetch(wikiUrl, { headers: { "User-Agent": "Betas/1.0" } });
     const data = await r.json();
     const titles = data[1] || [];
     const descs = data[2] || [];
@@ -84,7 +84,7 @@ async function webSearch(query: string): Promise<string> {
 
 async function getPage(url: string): Promise<string> {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": "FreeAIAgent/1.0" }, redirect: "follow" });
+    const r = await fetch(url, { headers: { "User-Agent": "Betas/1.0" }, redirect: "follow" });
     if (!r.ok) return `Failed to fetch ${url}: ${r.status}`;
     const html = await r.text();
     const text = html
@@ -99,6 +99,7 @@ async function getPage(url: string): Promise<string> {
   }
 }
 
+// Safe arithmetic parser (no eval / new Function, Workers-compatible).
 function calculator(expression: string): string {
   const src = expression.replace(/\s+/g, "");
   if (!/^[0-9+\-*/().]+$/.test(src)) {
