@@ -11,11 +11,15 @@ export default function ChatHeader({
   onMode,
   onMenu,
   menuOpen,
+  onPanel,
+  panelOpen,
 }: {
   mode: Mode;
   onMode: (m: Mode) => void;
   onMenu: () => void;
   menuOpen: boolean;
+  onPanel: () => void;
+  panelOpen: boolean;
 }) {
   const activeIndex = Math.max(0, MODES.findIndex((m) => m.id === mode));
   return (
@@ -33,6 +37,21 @@ export default function ChatHeader({
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={onPanel}
+            aria-label="Abrir panel Cowork"
+            aria-expanded={panelOpen}
+            title="Tareas, navegador y MCPs"
+            className="spring-fast grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-border bg-card/70 text-foreground shadow-sm backdrop-blur-xl hover:border-primary hover:text-primary active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="7" height="7" rx="1.5" />
+              <rect x="14" y="4" width="7" height="7" rx="1.5" />
+              <rect x="3" y="13" width="7" height="7" rx="1.5" />
+              <rect x="14" y="13" width="7" height="7" rx="1.5" />
             </svg>
           </button>
           <div className="spring grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-4px_rgb(var(--glow)/0.6)]">

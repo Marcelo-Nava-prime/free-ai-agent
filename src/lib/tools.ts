@@ -99,7 +99,6 @@ async function getPage(url: string): Promise<string> {
   }
 }
 
-// Safe arithmetic parser (no eval / new Function, Workers-compatible).
 function calculator(expression: string): string {
   const src = expression.replace(/\s+/g, "");
   if (!/^[0-9+\-*/().]+$/.test(src)) {
@@ -156,7 +155,71 @@ function calculator(expression: string): string {
   }
 }
 
-export async function executeTool(name: string, args: Record<string, unknown>): Promise<string> {
+export const browserToolDefinitions = [
+  {
+    type: "function",
+    function: {
+      name: "browser_navigate",
+      description: "Open a URL in a real browser, render JavaScript, and return the page text plus a screenshot. Use this to enter sites, fill queues, etc.",
+      parameters: {
+        type: "object",
+        properties: { url: { type: "string", description: "The URL to open" } },
+        required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "browser_screenshot",
+      description: "Take a screenshot of a URL.",
+      parameters: {
+        type: "object",
+        properties: { url: { type: "string", description: "The URL to capture" } },
+        required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "browser_click",
+      description: "Click an element on a page by CSS selector.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "Page URL" },
+          selector: { type: "string", description: "CSS selector to click" },
+        },
+        required: ["url", "selector"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "browser_type",
+      description: "Type text into an input on a page by CSS selector.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "Page URL" },
+          selector: { type: "string", description: "CSS selector of the input" },
+          text: { type: "string", description: "Text to type" },
+        },
+        required: ["url", "selector", "text"],
+      },
+    },
+  },
+];
+
+export const allToolDefinitions = [...toolDefinitions, ...browserToolDefinitions];
+
+export async function executeTool(
+  name: string,
+  args: Record<string, unknown>,
+  ctx?: { env?: unknown },
+): Promise<string> {
   switch (name) {
     case "web_search":
       return webSearch(String(args.query ?? ""));
@@ -164,6 +227,26 @@ export async function executeTool(name: string, args: Record<string, unknown>): 
       return getPage(String(args.url ?? ""));
     case "calculator":
       return calculator(String(args.expression ?? ""));
+    case "browser_navigate": {
+      const { browserNavigate, browserResultToString } = await import("./browser");
+      return browserResultToString(await browserNavigate(ctx?.env, String(args.url ?? "")));
+    }
+    case "browser_screenshot": {
+      const { browserScreenshot, browserResultToString } = await import("./browser");
+      return browserResultToString(await browserScreenshot(ctx?.env, String(args.url ?? "")));
+    }
+    case "browser_click": {
+      const { browserClick, browserResultToString } = await import("./browser");
+      return browserResultToString(
+        await browserClick(ctx?.env, String(args.url ?? ""), String(args.selector ?? "")),
+      );
+    }
+    case "browser_type": {
+      const { browserType, browserResultToString } = await import("./browser");
+      return browserResultToString(
+        await browserType(ctx?.env, String(args.url ?? ""), String(args.selector ?? ""), String(args.text ?? "")),
+      );
+    }
     default:
       return `Unknown tool: ${name}`;
   }

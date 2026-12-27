@@ -10,6 +10,9 @@ binding = "ASSETS"
 [ai]
 binding = "AI"
 
+[browser]
+binding = "BROWSER"
+
 [[services]]
 binding = "WORKER_SELF_REFERENCE"
 service = "betas-ai"

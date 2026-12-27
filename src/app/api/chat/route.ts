@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { getLLMClient, type Mode } from "@/lib/llm";
-import { toolDefinitions, executeTool } from "@/lib/tools";
+import { allToolDefinitions, executeTool } from "@/lib/tools";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import {
+  mcpServersFromUnknown,
+  mcpListTools,
+  mcpCallTool,
+  type McpServer,
+  type McpTool,
+} from "@/lib/mcp";
 
 type Msg = { role: "user" | "assistant" | "system" | "tool"; content: string; name?: string; tool_call_id?: string };
 type ToolLog = { name: string; args: Record<string, unknown>; result: string };
@@ -11,7 +19,7 @@ const FORMAT_NOTE =
 
 const SYSTEM_PROMPTS: Record<Mode, string> = {
   chat: "You are a helpful, friendly AI assistant. Answer questions clearly and concisely. Use tools only when needed." + FORMAT_NOTE,
-  cowork: "You are a capable AI coworker. Help with coding, writing reports, and practical tasks. Use tools (web_search, get_page, calculator) when they help. Be thorough but concise." + FORMAT_NOTE,
+  cowork: "You are a capable AI coworker. Help with coding, writing reports, and practical tasks. Use tools (web_search, get_page, calculator, browser_*, MCP tools) when they help. For web tasks, navigate, click and type as needed, and report what you do. Be thorough but concise." + FORMAT_NOTE,
   computer: "You are an advanced AI engineer. Help build apps, analyze complex problems, and do heavy work. Use all available tools. Plan before acting and verify results." + FORMAT_NOTE,
 };
 
@@ -20,6 +28,8 @@ async function runModel(
   model: string,
   baseMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[],
   maxIters: number,
+  toolDefs: OpenAI.Chat.Completions.ChatCompletionTool[],
+  exec: (name: string, args: Record<string, unknown>) => Promise<string>,
 ): Promise<{ reply: string; toolCalls: ToolLog[] }> {
   const messages = baseMessages.slice();
   const toolCallsLog: ToolLog[] = [];
@@ -28,7 +38,7 @@ async function runModel(
     const completion = await client.chat.completions.create({
       model,
       messages,
-      tools: toolDefinitions as OpenAI.Chat.Completions.ChatCompletionTool[],
+      tools: toolDefs,
       tool_choice: "auto",
       temperature: 0.3,
     });
@@ -46,7 +56,7 @@ async function runModel(
         } catch {
           args = {};
         }
-        const result = await executeTool(tc.function.name, args);
+        const result = await exec(tc.function.name, args);
         toolCallsLog.push({ name: tc.function.name, args, result });
         messages.push({
           role: "tool",
@@ -77,6 +87,51 @@ export async function POST(req: Request) {
     const { client, model, fallbacks } = getLLMClient(mode);
     const systemPrompt = SYSTEM_PROMPTS[mode];
 
+    let env: unknown = undefined;
+    try {
+      const ctx = await getCloudflareContext({ async: true });
+      env = ctx.env;
+    } catch {
+      env = undefined;
+    }
+
+    const mcpServers: McpServer[] = mcpServersFromUnknown(body.mcpServers);
+    const mcpTools: McpTool[] = [];
+    for (const s of mcpServers) {
+      try {
+        const tools = await mcpListTools(s);
+        mcpTools.push(...tools);
+      } catch {
+        // ignore unreachable servers
+      }
+    }
+
+    const baseDefs = allToolDefinitions as OpenAI.Chat.Completions.ChatCompletionTool[];
+    const mcpDefs: OpenAI.Chat.Completions.ChatCompletionTool[] = mcpTools.map((t) => ({
+      type: "function",
+      function: {
+        name: t.prefixed,
+        description: t.description || `MCP tool ${t.name} from ${t.server.name}`,
+        parameters: t.inputSchema as OpenAI.Chat.Completions.ChatCompletionFunctionTool["function"]["parameters"],
+      },
+    }));
+    const toolDefs = [...baseDefs, ...mcpDefs];
+
+    const mcpMap = new Map<string, McpTool>();
+    for (const t of mcpTools) mcpMap.set(t.prefixed, t);
+
+    const exec = async (name: string, args: Record<string, unknown>): Promise<string> => {
+      if (mcpMap.has(name)) {
+        const t = mcpMap.get(name)!;
+        try {
+          return await mcpCallTool(t.server, t.name, args);
+        } catch (e) {
+          return `MCP error: ${(e as Error).message}`;
+        }
+      }
+      return executeTool(name, args, { env });
+    };
+
     const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
       { role: "system", content: systemPrompt },
       ...userMessages.map((m) => ({ role: m.role, content: m.content }) as OpenAI.Chat.Completions.ChatCompletionMessageParam),
@@ -87,7 +142,7 @@ export async function POST(req: Request) {
     let lastError: Error | null = null;
     for (const candidate of [model, ...fallbacks]) {
       try {
-        const { reply, toolCalls } = await runModel(client, candidate, messages, MAX_ITERS);
+        const { reply, toolCalls } = await runModel(client, candidate, messages, MAX_ITERS, toolDefs, exec);
         return NextResponse.json({ reply, toolCalls });
       } catch (e) {
         lastError = e as Error;

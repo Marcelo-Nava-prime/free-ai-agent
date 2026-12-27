@@ -12,6 +12,7 @@
     "pages:preview": "npx @opennextjs/cloudflare preview"
   },
   "dependencies": {
+    "@cloudflare/puppeteer": "^3.0.0",
     "next": "16.4.6",
     "openai": "^7.82.1",
     "react": "19.3.1",
