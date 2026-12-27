@@ -9,15 +9,32 @@ const ICONS: Record<Mode, string> = {
 export default function ChatHeader({
   mode,
   onMode,
+  onMenu,
+  menuOpen,
 }: {
   mode: Mode;
   onMode: (m: Mode) => void;
+  onMenu: () => void;
+  menuOpen: boolean;
 }) {
   const activeIndex = Math.max(0, MODES.findIndex((m) => m.id === mode));
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-2xl backdrop-saturate-150">
       <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onMenu}
+            aria-label="Abrir tus chats"
+            aria-expanded={menuOpen}
+            aria-controls="chat-sidebar"
+            title="Tus chats"
+            className="spring-fast grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-border bg-card/70 text-foreground shadow-sm backdrop-blur-xl hover:border-primary hover:text-primary active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
           <div className="spring grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-4px_rgb(var(--glow)/0.6)]">
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
