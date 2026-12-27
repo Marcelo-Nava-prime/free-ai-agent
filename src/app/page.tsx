@@ -1,1 +1,327 @@
-PLACEHOLDER
+"use client";
+
+import { useState, useRef, useEffect, useCallback } from "react";
+import ChatHeader from "@/components/ChatHeader";
+import ChatMessages from "@/components/ChatMessages";
+import ChatSidebar from "@/components/ChatSidebar";
+import Composer from "@/components/Composer";
+import CoworkPanel from "@/components/CoworkPanel";
+import { loadChats, saveChats, newChatId, titleFor, type Chat } from "@/lib/chats";
+import type { Message, Mode } from "@/lib/modes";
+import { loadTasks, saveTasks, newTaskId, isDue, type Task } from "@/lib/tasks";
+import { loadMcpServers, saveMcpServers } from "@/lib/mcpSettings";
+import type { McpServer } from "@/lib/mcp";
+
+export default function Home() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("chat");
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
+  const [browserUrl, setBrowserUrl] = useState<string | null>(null);
+  const [browserShot, setBrowserShot] = useState<string | null>(null);
+  const [runningTaskId, setRunningTaskId] = useState<string | null>(null);
+  const [testingMcpId, setTestingMcpId] = useState<string | null>(null);
+
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const activeIdRef = useRef<string | null>(null);
+  activeIdRef.current = activeId;
+  const modeRef = useRef<Mode>("chat");
+  modeRef.current = mode;
+
+  useEffect(() => {
+    setChats(loadChats());
+    setTasks(loadTasks());
+    setMcpServers(loadMcpServers());
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (loaded) saveChats(chats);
+  }, [chats, loaded]);
+
+  useEffect(() => {
+    if (loaded) saveTasks(tasks);
+  }, [tasks, loaded]);
+
+  useEffect(() => {
+    if (loaded) saveMcpServers(mcpServers);
+  }, [mcpServers, loaded]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  const upsertChat = useCallback(
+    (chatId: string, updater: (c: Chat) => Chat, create: () => Chat) => {
+      setChats((prev) => {
+        const exists = prev.some((c) => c.id === chatId);
+        const next = exists
+          ? prev.map((c) => (c.id === chatId ? updater(c) : c))
+          : [create(), ...prev];
+        return [...next].sort((a, b) => b.updatedAt - a.updatedAt);
+      });
+    },
+    [],
+  );
+
+  function ingestToolCalls(toolCalls?: { name: string; result: string }[]) {
+    if (!toolCalls) return;
+    for (const tc of toolCalls) {
+      if (!tc.name.startsWith("browser_")) continue;
+      const urlMatch = tc.result.match(/URL:\s*(.+)/);
+      if (urlMatch) setBrowserUrl(urlMatch[1].trim());
+      const shotMatch = tc.result.match(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/);
+      if (shotMatch) setBrowserShot(shotMatch[0]);
+    }
+  }
+
+  async function send(textOverride?: string) {
+    const text = (textOverride ?? input).trim();
+    if (!text || loading) return;
+    const newMsgs: Message[] = [...messages, { role: "user", content: text }];
+    const chatId = activeId ?? newChatId();
+    const chatMode = mode;
+    if (!activeId) {
+      setActiveId(chatId);
+      activeIdRef.current = chatId;
+    }
+    setMessages(newMsgs);
+    setInput("");
+    setLoading(true);
+    setError(null);
+    upsertChat(
+      chatId,
+      (c) => ({ ...c, messages: newMsgs, title: titleFor(newMsgs), mode: chatMode, updatedAt: Date.now() }),
+      () => ({ id: chatId, title: titleFor(newMsgs), mode: chatMode, messages: newMsgs, updatedAt: Date.now() }),
+    );
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: newMsgs.map((m) => ({ role: m.role, content: m.content })),
+          mode: chatMode,
+          mcpServers,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      const reply: Message = { role: "assistant", content: data.reply, toolCalls: data.toolCalls };
+      ingestToolCalls(data.toolCalls);
+      upsertChat(
+        chatId,
+        (c) => ({ ...c, messages: [...c.messages, reply], updatedAt: Date.now() }),
+        () => ({ id: chatId, title: titleFor(newMsgs), mode: chatMode, messages: [...newMsgs, reply], updatedAt: Date.now() }),
+      );
+      if (activeIdRef.current === chatId) {
+        setMessages((prev) => [...prev, reply]);
+      }
+    } catch (e) {
+      if (activeIdRef.current === chatId) setError((e as Error).message);
+    } finally {
+      if (activeIdRef.current === chatId) setLoading(false);
+    }
+  }
+
+  function startNewChat() {
+    if (loading) return;
+    setActiveId(null);
+    activeIdRef.current = null;
+    setMessages([]);
+    setError(null);
+    setInput("");
+    setSidebarOpen(false);
+  }
+
+  function openChat(id: string) {
+    const chat = chats.find((c) => c.id === id);
+    if (!chat) return;
+    setActiveId(id);
+    activeIdRef.current = id;
+    setMessages(chat.messages);
+    setMode(chat.mode);
+    setError(null);
+    setLoading(false);
+    setSidebarOpen(false);
+  }
+
+  function deleteChat(id: string) {
+    setChats((prev) => prev.filter((c) => c.id !== id));
+    if (activeIdRef.current === id) {
+      setActiveId(null);
+      activeIdRef.current = null;
+      setMessages([]);
+      setError(null);
+      setLoading(false);
+    }
+  }
+
+  function addTask(t: { name: string; prompt: string; intervalMin: number }) {
+    const task: Task = {
+      id: newTaskId(),
+      name: t.name,
+      prompt: t.prompt,
+      intervalMin: t.intervalMin,
+      enabled: true,
+      createdAt: Date.now(),
+    };
+    setTasks((prev) => [task, ...prev]);
+  }
+  function toggleTask(id: string) {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, enabled: !t.enabled } : t)));
+  }
+  function deleteTask(id: string) {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  }
+  async function runTask(id: string) {
+    const task = tasks.find((t) => t.id === id);
+    if (!task || runningTaskId) return;
+    setRunningTaskId(id);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: task.prompt }],
+          mode: "cowork",
+          mcpServers,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      ingestToolCalls(data.toolCalls);
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? { ...t, lastRunAt: Date.now(), lastResult: String(data.reply || "").slice(0, 500), lastError: undefined }
+            : t,
+        ),
+      );
+    } catch (e) {
+      setTasks((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, lastRunAt: Date.now(), lastError: (e as Error).message } : t)),
+      );
+    } finally {
+      setRunningTaskId(null);
+    }
+  }
+
+  function addMcp(s: { name: string; url: string; token?: string }) {
+    const server: McpServer = { id: crypto.randomUUID(), name: s.name, url: s.url, token: s.token };
+    setMcpServers((prev) => [...prev, server]);
+  }
+  function deleteMcp(id: string) {
+    setMcpServers((prev) => prev.filter((s) => s.id !== id));
+  }
+  async function testMcp(id: string) {
+    const server = mcpServers.find((s) => s.id === id);
+    if (!server || testingMcpId) return;
+    setTestingMcpId(id);
+    try {
+      const res = await fetch("/api/mcp/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ server }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error");
+      alert(`MCP OK: ${data.toolCount} herramientas disponibles.`);
+    } catch (e) {
+      alert(`MCP falló: ${(e as Error).message}`);
+    } finally {
+      setTestingMcpId(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!loaded) return;
+    const interval = window.setInterval(() => {
+      const due = tasks.find((t) => isDue(t));
+      if (due && !runningTaskId) {
+        void runTask(due.id);
+      }
+    }, 30000);
+    return () => window.clearInterval(interval);
+  }, [loaded, tasks, runningTaskId]);
+
+  function takeover() {
+    if (browserUrl) window.open(browserUrl, "_blank", "noopener,noreferrer");
+  }
+
+  return (
+    <main className="flex min-h-dvh flex-col">
+      <ChatHeader
+        mode={mode}
+        onMode={setMode}
+        onMenu={() => setSidebarOpen(true)}
+        menuOpen={sidebarOpen}
+        onPanel={() => setPanelOpen(true)}
+        panelOpen={panelOpen}
+      />
+      <ChatSidebar
+        open={sidebarOpen}
+        chats={chats}
+        activeId={activeId}
+        onClose={() => setSidebarOpen(false)}
+        onNew={startNewChat}
+        onSelect={openChat}
+        onDelete={deleteChat}
+      />
+      <CoworkPanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        tasks={tasks}
+        onAddTask={addTask}
+        onToggleTask={toggleTask}
+        onDeleteTask={deleteTask}
+        onRunTask={runTask}
+        runningTaskId={runningTaskId}
+        browserUrl={browserUrl}
+        browserShot={browserShot}
+        onTakeover={takeover}
+        mcpServers={mcpServers}
+        onAddMcp={addMcp}
+        onDeleteMcp={deleteMcp}
+        onTestMcp={testMcp}
+        testingMcpId={testingMcpId}
+      />
+      <div className="flex-1 px-4 pb-4 pt-5">
+        <ChatMessages
+          messages={messages}
+          loading={loading}
+          error={error}
+          mode={mode}
+          onSuggestion={(s) => send(s)}
+        />
+        <div className="mx-auto max-w-3xl">
+          <div ref={bottomRef} />
+        </div>
+      </div>
+      <Composer
+        input={input}
+        loading={loading}
+        onInput={setInput}
+        onSend={() => send()}
+        onVoice={(text) => {
+          const base = input.trim();
+          const full = base ? `${base} ${text}` : text;
+          if (loading) {
+            setInput(full);
+            return;
+          }
+          void send(full);
+        }}
+      />
+    </main>
+  );
+}
