@@ -161,6 +161,161 @@ body {
   transition-timing-function: var(--spring-snappy);
 }
 
+/* Transitions.dev — Shimmer text (thinking indicator) */
+:root {
+  --shimmer-dur: 2000ms;
+  --shimmer-base: var(--muted-foreground);
+  --shimmer-highlight: var(--foreground);
+  --shimmer-band: 400%;
+  --shimmer-ease: linear;
+}
+
+.t-shimmer {
+  position: relative;
+  display: inline-block;
+  color: var(--shimmer-base);
+}
+.t-shimmer::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(90deg, transparent 0%, var(--shimmer-highlight) 50%, transparent 100%);
+  background-size: var(--shimmer-band) 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: t-shimmer var(--shimmer-dur) var(--shimmer-ease) infinite;
+  pointer-events: none;
+}
+@keyframes t-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+/* @motion — Voice message: recording wave, status swap, transcript words */
+:root {
+  --stream-fade: 350ms;
+  --stream-blur: 1px;
+  --stream-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --text-swap-dur: 150ms;
+  --text-swap-translate-y: 4px;
+  --text-swap-blur: 2px;
+  --text-swap-ease: ease-in-out;
+  --wave-dur: 900ms;
+  --wave-min: 0.35;
+  --float-dur: 4000ms;
+  --float-distance: 3px;
+  --press-scale: 0.99;
+  --press-dur: 150ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --va-btn-bg: rgba(255, 255, 255, 0.4);
+  --va-btn-shadow: 0 1px 3px 0 rgba(0,0,0,.04), inset 0 0 0 1px rgba(0,0,0,.08), inset 0 -1px 0 0 rgba(0,0,0,.08);
+  --va-hover: rgba(0, 0, 0, 0.02);
+  /* Stage aliases mapped to the project tokens (follow light / dark) */
+  --stage-surface: var(--card);
+  --stage-fg: var(--foreground);
+  --stage-muted: var(--muted-foreground);
+  --stage-border: var(--border);
+  --stage-accent: var(--primary);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --va-btn-bg: rgba(255, 255, 255, 0.1);
+    --va-btn-shadow: 0 1px 1px 0 rgba(0,0,0,.24), inset 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 0 rgba(255,255,255,.06);
+    --va-hover: rgba(255, 255, 255, 0.02);
+  }
+}
+
+/* Bubble float — assistant avatar */
+.va-float { animation: va-float var(--float-dur) ease-in-out infinite; }
+@keyframes va-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(calc(var(--float-distance) * -1)); }
+}
+
+/* Streaming transcript words */
+.va-transcript { text-align: right; text-wrap: pretty; }
+.t-stream-w {
+  display: inline;
+  opacity: 0;
+  filter: blur(var(--stream-blur));
+  animation: t-stream-in var(--stream-fade) var(--stream-ease) forwards;
+}
+.t-stream-w.is-in { animation: none; opacity: 1; filter: blur(0); }
+@keyframes t-stream-in {
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* Status swap */
+.t-text-swap {
+  display: inline-block;
+  animation: t-text-swap-in var(--text-swap-dur) var(--text-swap-ease) both;
+  will-change: transform, filter, opacity;
+}
+@keyframes t-text-swap-in {
+  from {
+    transform: translateY(var(--text-swap-translate-y));
+    filter: blur(var(--text-swap-blur));
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    filter: blur(0);
+    opacity: 1;
+  }
+}
+
+/* Voice button with wave bars */
+.va-mic {
+  --press-scale: 0.95;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: var(--va-btn-bg);
+  box-shadow: var(--va-btn-shadow);
+  color: var(--stage-fg);
+  transition:
+    transform var(--press-dur) var(--ease-smooth-out),
+    background-color var(--press-dur) var(--ease-smooth-out),
+    color var(--press-dur) var(--ease-smooth-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .va-mic:hover { background-image: linear-gradient(var(--va-hover), var(--va-hover)); }
+}
+.va-mic:is(:active, .is-pressed) { transform: scale(var(--press-scale)); }
+.va-mic:focus-visible {
+  outline: none;
+  box-shadow: var(--va-btn-shadow), 0 0 0 2px var(--stage-surface), 0 0 0 4px var(--stage-accent);
+}
+.va-mic.is-live { color: var(--danger); }
+.va-wave { display: flex; align-items: center; gap: 2px; height: 20px; }
+.va-wave i {
+  display: block;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: center;
+}
+.va-wave i:nth-child(1) { height: 6px; }
+.va-wave i:nth-child(2) { height: 12px; }
+.va-wave i:nth-child(3) { height: 18px; }
+.va-wave i:nth-child(4) { height: 12px; }
+.va-wave i:nth-child(5) { height: 6px; }
+.va-mic.is-live .va-wave i { animation: va-wave var(--wave-dur) ease-in-out infinite; }
+.va-mic.is-live .va-wave i:nth-child(2) { animation-delay: calc(var(--wave-dur) * -0.3); }
+.va-mic.is-live .va-wave i:nth-child(3) { animation-delay: calc(var(--wave-dur) * -0.6); }
+.va-mic.is-live .va-wave i:nth-child(4) { animation-delay: calc(var(--wave-dur) * -0.15); }
+.va-mic.is-live .va-wave i:nth-child(5) { animation-delay: calc(var(--wave-dur) * -0.45); }
+@keyframes va-wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(var(--wave-min)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -168,4 +323,9 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .va-float, .va-mic.is-live .va-wave i { animation: none !important; }
+  .t-stream-w { animation: none !important; filter: none !important; opacity: 1 !important; }
+  .t-shimmer::before { animation: none !important; opacity: 0 !important; }
+  .va-mic { transition: none; }
+  .va-mic:is(:active, .is-pressed) { transform: none; }
 }
