@@ -17,12 +17,14 @@ export default function Composer({
   onInput,
   onSend,
   onVoice,
+  lastReply,
 }: {
   input: string;
   loading: boolean;
   onInput: (v: string) => void;
   onSend: () => void;
   onVoice: (text: string) => void;
+  lastReply?: string | null;
 }) {
   const empty = !input.trim();
   const [recording, setRecording] = useState(false);
@@ -166,20 +168,68 @@ export default function Composer({
       ? "Grabando… pulsa el botón rojo para enviar."
       : voiceError || "Respuestas generadas por IA. Comprueba los datos importantes.";
   const voiceLive = recording || transcribing;
+  const voicePanel = voiceLive || transcript.length > 0;
+  const replyText = (lastReply || "").replace(/\s+/g, " ").trim();
+  const bubbleText = replyText
+    ? replyText.length > 160
+      ? `${replyText.slice(0, 160).trimEnd()}…`
+      : replyText
+    : "¿En qué te ayudo?";
+  const voiceLabel = recording
+    ? "Escuchando tu voz…"
+    : transcribing
+      ? transcript.length > 0
+        ? "Enviando tu mensaje…"
+        : "Transcribiendo tu voz…"
+      : "Listo";
 
   return (
     <div className="sticky bottom-0 z-20 bg-gradient-to-t from-background via-background/95 to-transparent pb-[env(safe-area-inset-bottom)] pt-3">
       <div className="mx-auto max-w-3xl px-4 pb-3">
-        {transcript.length > 0 && (
-          <div className="mb-2 flex justify-end" aria-live="polite">
-            <p className="va-transcript max-w-[85%] rounded-[18px] rounded-br-[6px] border border-border bg-card/85 px-3.5 py-2 text-[13px] leading-5 text-foreground shadow-sm backdrop-blur-xl">
-              {transcript.map((w, i) => (
-                <span key={i} className="t-stream-w" style={{ animationDelay: `${i * 55}ms` }}>
-                  {w}
-                  {i < transcript.length - 1 ? " " : ""}
+        {voicePanel && (
+          <div className="mb-2 flex justify-center" aria-live="polite">
+            <div className="va-card">
+              <div className="va-top">
+                <div className="va-top-icon" aria-hidden="true">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+                  </svg>
+                </div>
+                <div className="va-top-text">
+                  <span className="va-name">Betas</span>
+                  <span className="va-meta">
+                    <span key={voiceLabel} className="t-text-swap">
+                      {voiceLabel}
+                    </span>
+                  </span>
+                </div>
+              </div>
+              <div className="va-divider" />
+              <div className="va-body">
+                <div className="va-bubble-row">
+                  <div className="va-bubble">
+                    <span className="va-bubble-text">{bubbleText}</span>
+                  </div>
+                </div>
+                {transcript.length > 0 && (
+                  <p className="va-transcript" aria-label="Tu mensaje de voz">
+                    {transcript.map((w, i) => (
+                      <span key={i} className="t-stream-w" style={{ animationDelay: `${i * 55}ms` }}>
+                        {w}
+                        {i < transcript.length - 1 ? " " : ""}
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </div>
+              <div className="va-bottom">
+                <span className="va-caption">
+                  <span key={status} className="t-text-swap">
+                    {status}
+                  </span>
                 </span>
-              ))}
-            </p>
+              </div>
+            </div>
           </div>
         )}
         <form
@@ -239,14 +289,16 @@ export default function Composer({
             </svg>
           </button>
         </form>
-        <p
-          aria-live="polite"
-          className={`mt-2 text-center text-[11px] ${voiceError && !recording && !transcribing ? "text-danger" : recording ? "text-danger" : "text-muted-foreground"}`}
-        >
-          <span key={status} className="t-text-swap">
-            {status}
-          </span>
-        </p>
+        {!voicePanel && (
+          <p
+            aria-live="polite"
+            className={`mt-2 text-center text-[11px] ${voiceError ? "text-danger" : "text-muted-foreground"}`}
+          >
+            <span key={status} className="t-text-swap">
+              {status}
+            </span>
+          </p>
+        )}
       </div>
     </div>
   );
