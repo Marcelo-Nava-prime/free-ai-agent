@@ -1,7 +1,57 @@
+"use client";
+
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Markdown from "./Markdown";
 import Tools from "./Tools";
 import EmptyState from "./EmptyState";
 import type { Message, Mode } from "@/lib/modes";
+
+// Reveals a reply word by word instead of showing it all at once.
+function WritingMessage({ text, onDone, children }: { text: string; onDone: () => void; children?: ReactNode }) {
+  const chunks = useMemo(() => text.match(/\S+\s*/g) ?? [], [text]);
+  const [shown, setShown] = useState(0);
+  const doneRef = useRef(false);
+
+  useEffect(() => {
+    doneRef.current = false;
+    const total = chunks.length;
+    const reduce =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (total === 0 || reduce) {
+      setShown(total);
+      doneRef.current = true;
+      onDone();
+      return;
+    }
+    setShown(1);
+    // Pace the reveal by reply length, so long answers stay quick.
+    const duration = Math.min(6500, Math.max(700, total * 26));
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const next = Math.max(1, Math.ceil(p * total));
+      setShown((prev) => (prev === next ? prev : next));
+      if (p < 1) {
+        raf = requestAnimationFrame(tick);
+      } else if (!doneRef.current) {
+        doneRef.current = true;
+        onDone();
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [chunks, onDone]);
+
+  return (
+    <Fragment>
+      <Markdown text={chunks.slice(0, shown).join("")} />
+      {shown >= chunks.length ? children : null}
+    </Fragment>
+  );
+}
 
 export default function ChatMessages({
   messages,
@@ -9,13 +59,18 @@ export default function ChatMessages({
   error,
   mode,
   onSuggestion,
+  revealingIndex = null,
+  onRevealDone,
 }: {
   messages: Message[];
   loading: boolean;
   error: string | null;
   mode: Mode;
   onSuggestion: (text: string) => void;
+  revealingIndex?: number | null;
+  onRevealDone?: () => void;
 }) {
+  const revealDone = onRevealDone ?? (() => {});
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {messages.length === 0 && <EmptyState mode={mode} onSuggestion={onSuggestion} />}
@@ -34,8 +89,16 @@ export default function ChatMessages({
                 </svg>
               </div>
               <div className="min-w-0 flex-1 rounded-[20px] rounded-tl-[6px] border border-border bg-card/85 px-4 py-3 text-[15px] shadow-[0_2px_14px_-8px_rgb(var(--glow)/0.35)] backdrop-blur-xl sm:px-5 sm:py-3.5">
-                <Markdown text={m.content} />
-                {m.toolCalls && m.toolCalls.length > 0 && <Tools toolCalls={m.toolCalls} />}
+                {m.role === "assistant" && revealingIndex === i ? (
+                  <WritingMessage text={m.content} onDone={revealDone}>
+                    {m.toolCalls && m.toolCalls.length > 0 && <Tools toolCalls={m.toolCalls} />}
+                  </WritingMessage>
+                ) : (
+                  <Fragment>
+                    <Markdown text={m.content} />
+                    {m.toolCalls && m.toolCalls.length > 0 && <Tools toolCalls={m.toolCalls} />}
+                  </Fragment>
+                )}
               </div>
             </div>
           )}
