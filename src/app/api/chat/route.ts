@@ -10,6 +10,7 @@ import {
   type McpServer,
   type McpTool,
 } from "@/lib/mcp";
+import { composioApiKey, openComposioSession } from "@/lib/composio";
 
 type Msg = { role: "user" | "assistant" | "system" | "tool"; content: string; name?: string; tool_call_id?: string };
 type ToolLog = { name: string; args: Record<string, unknown>; result: string };
@@ -83,6 +84,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "messages required" }, { status: 400 });
     }
     const mode: Mode = body.mode === "cowork" || body.mode === "computer" ? body.mode : "chat";
+    const composioUserId: string | undefined =
+      typeof body.composioUserId === "string" ? body.composioUserId : undefined;
+    const composioSessionId: string | undefined =
+      typeof body.composioSessionId === "string" ? body.composioSessionId : undefined;
 
     const { client, model, fallbacks } = getLLMClient(mode);
     const systemPrompt = SYSTEM_PROMPTS[mode];
@@ -95,6 +100,7 @@ export async function POST(req: Request) {
       env = undefined;
     }
 
+    // MCP servers from request.
     const mcpServers: McpServer[] = mcpServersFromUnknown(body.mcpServers);
     const mcpTools: McpTool[] = [];
     for (const s of mcpServers) {
@@ -106,6 +112,18 @@ export async function POST(req: Request) {
       }
     }
 
+    // Composio session (optional).
+    let composioHandle: { sessionId: string; tools: any[]; execute: (s: string, a: Record<string, unknown>) => Promise<string> } | null = null;
+    const ck = composioApiKey(env);
+    if (ck && composioUserId) {
+      try {
+        composioHandle = await openComposioSession(ck, composioUserId, composioSessionId);
+      } catch {
+        composioHandle = null;
+      }
+    }
+
+    // Build tool definitions (built-in + browser + MCP + Composio).
     const baseDefs = allToolDefinitions as OpenAI.Chat.Completions.ChatCompletionTool[];
     const mcpDefs: OpenAI.Chat.Completions.ChatCompletionTool[] = mcpTools.map((t) => ({
       type: "function",
@@ -115,8 +133,13 @@ export async function POST(req: Request) {
         parameters: t.inputSchema as OpenAI.Chat.Completions.ChatCompletionFunctionTool["function"]["parameters"],
       },
     }));
-    const toolDefs = [...baseDefs, ...mcpDefs];
+    const composioDefs = (composioHandle?.tools || []) as OpenAI.Chat.Completions.ChatCompletionTool[];
+    const composioNames = new Set(
+      composioDefs.map((t: any) => t?.function?.name).filter(Boolean),
+    );
+    const toolDefs = [...baseDefs, ...mcpDefs, ...composioDefs];
 
+    // Map prefixed MCP name -> tool.
     const mcpMap = new Map<string, McpTool>();
     for (const t of mcpTools) mcpMap.set(t.prefixed, t);
 
@@ -127,6 +150,13 @@ export async function POST(req: Request) {
           return await mcpCallTool(t.server, t.name, args);
         } catch (e) {
           return `MCP error: ${(e as Error).message}`;
+        }
+      }
+      if (composioNames.has(name) && composioHandle) {
+        try {
+          return await composioHandle.execute(name, args);
+        } catch (e) {
+          return `Composio error: ${(e as Error).message}`;
         }
       }
       return executeTool(name, args, { env });
@@ -143,7 +173,11 @@ export async function POST(req: Request) {
     for (const candidate of [model, ...fallbacks]) {
       try {
         const { reply, toolCalls } = await runModel(client, candidate, messages, MAX_ITERS, toolDefs, exec);
-        return NextResponse.json({ reply, toolCalls });
+        return NextResponse.json({
+          reply,
+          toolCalls,
+          composioSessionId: composioHandle?.sessionId,
+        });
       } catch (e) {
         lastError = e as Error;
       }

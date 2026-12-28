@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Task } from "@/lib/tasks";
 import type { McpServer } from "@/lib/mcp";
 
-type Tab = "tasks" | "browser" | "mcp";
+type Tab = "tasks" | "browser" | "mcp" | "composio";
 
 export default function CoworkPanel({
   open,
@@ -23,6 +23,7 @@ export default function CoworkPanel({
   onDeleteMcp,
   onTestMcp,
   testingMcpId,
+  composioUserId,
 }: {
   open: boolean;
   onClose: () => void;
@@ -40,6 +41,7 @@ export default function CoworkPanel({
   onDeleteMcp: (id: string) => void;
   onTestMcp: (id: string) => void;
   testingMcpId: string | null;
+  composioUserId: string;
 }) {
   const [tab, setTab] = useState<Tab>("tasks");
 
@@ -52,13 +54,29 @@ export default function CoworkPanel({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Task form state
   const [tName, setTName] = useState("");
   const [tPrompt, setTPrompt] = useState("");
   const [tInterval, setTInterval] = useState(30);
 
+  // MCP form state
   const [mName, setMName] = useState("");
   const [mUrl, setMUrl] = useState("");
   const [mToken, setMToken] = useState("");
+
+  // Composio state
+  const [cToolkit, setCToolkit] = useState("");
+  const [cStatus, setCStatus] = useState<string | null>(null);
+  const [cLoading, setCLoading] = useState(false);
+  const [cConfigured, setCConfigured] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/composio/health")
+      .then((r) => r.json())
+      .then((d) => setCConfigured(!!d.configured))
+      .catch(() => setCConfigured(false));
+  }, [open]);
 
   function submitTask(e: React.FormEvent) {
     e.preventDefault();
@@ -105,8 +123,8 @@ export default function CoworkPanel({
         </div>
 
         <div className="flex border-b border-border">
-          {(["tasks", "browser", "mcp"] as Tab[]).map((t) => {
-            const labels: Record<Tab, string> = { tasks: "Tareas", browser: "Navegador", mcp: "MCPs" };
+          {(["tasks", "browser", "mcp", "composio"] as Tab[]).map((t) => {
+            const labels: Record<Tab, string> = { tasks: "Tareas", browser: "Navegador", mcp: "MCPs", composio: "Composio" };
             const active = tab === t;
             return (
               <button
@@ -299,6 +317,68 @@ export default function CoworkPanel({
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {tab === "composio" && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-border bg-muted/40 p-3">
+                <p className="text-[13px] font-semibold">Composio (apps: Gmail, Slack, GitHub, ...)</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {cConfigured === null
+                    ? "Comprobando configuración…"
+                    : cConfigured
+                      ? "API key configurada. Conecta una app para que la IA la use."
+                      : "Falta COMPOSIO_API_KEY en el servidor. Añádela como secret en Cloudflare."}
+                </p>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!cToolkit.trim() || cLoading) return;
+                  setCLoading(true);
+                  setCStatus(null);
+                  try {
+                    const res = await fetch("/api/composio/authorize", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ userId: composioUserId, toolkit: cToolkit.trim() }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Error");
+                    if (data.redirectUrl) {
+                      window.open(data.redirectUrl, "_blank", "noopener,noreferrer");
+                      setCStatus(`Abriendo autorización para ${cToolkit}…`);
+                    } else {
+                      setCStatus("Sin URL de autorización.");
+                    }
+                  } catch (err) {
+                    setCStatus(`Error: ${(err as Error).message}`);
+                  } finally {
+                    setCLoading(false);
+                  }
+                }}
+                className="space-y-2 rounded-xl border border-border bg-muted/40 p-3"
+              >
+                <p className="text-[13px] font-semibold">Conectar una app</p>
+                <input
+                  value={cToolkit}
+                  onChange={(e) => setCToolkit(e.target.value)}
+                  placeholder="slug de app (gmail, slack, github, notion...)"
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-[13px] outline-none focus:border-primary"
+                />
+                <button
+                  type="submit"
+                  disabled={cLoading || !cConfigured}
+                  className="w-full rounded-lg bg-gradient-to-br from-primary to-accent px-3 py-2 text-[13px] font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {cLoading ? "…" : "Conectar"}
+                </button>
+                {cStatus && <p className="text-[11px] text-muted-foreground">{cStatus}</p>}
+              </form>
+              <p className="text-[11px] text-muted-foreground">
+                Tras autorizar, pide a la IA que use la app (ej. "envía un email"). El agente descubre las herramientas solo.
+              </p>
             </div>
           )}
         </div>
