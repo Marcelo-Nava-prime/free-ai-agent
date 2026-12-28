@@ -20,12 +20,14 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [revealingIndex, setRevealingIndex] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>("chat");
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
+  // Cowork panel state
   const [panelOpen, setPanelOpen] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
@@ -90,6 +92,19 @@ export default function Home() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+  const handleRevealDone = useCallback(() => setRevealingIndex(null), []);
+
+  // Keep the newest words in view while the reply writes itself.
+  useEffect(() => {
+    if (revealingIndex === null) return;
+    const id = window.setInterval(() => {
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
+      if (nearBottom) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }, 350);
+    return () => window.clearInterval(id);
+  }, [revealingIndex]);
+
   const upsertChat = useCallback(
     (chatId: string, updater: (c: Chat) => Chat, create: () => Chat) => {
       setChats((prev) => {
@@ -103,6 +118,7 @@ export default function Home() {
     [],
   );
 
+  // Update browser live view from tool results.
   function ingestToolCalls(toolCalls?: { name: string; result: string }[]) {
     if (!toolCalls) return;
     for (const tc of toolCalls) {
@@ -119,6 +135,7 @@ export default function Home() {
     let text = (textOverride ?? input).trim();
     if (!text || loading) return;
 
+    // @browser command: show the interactive browser in the chat.
     if (text.toLowerCase().includes("@browser")) {
       const after = text.replace(/@browser/i, "").trim();
       setShowBrowser(true);
@@ -137,6 +154,7 @@ export default function Home() {
       activeIdRef.current = chatId;
     }
     setMessages(newMsgs);
+    setRevealingIndex(null);
     setInput("");
     setLoading(true);
     setError(null);
@@ -169,6 +187,7 @@ export default function Home() {
       );
       if (activeIdRef.current === chatId) {
         setMessages((prev) => [...prev, reply]);
+        setRevealingIndex(newMsgs.length);
       }
     } catch (e) {
       if (activeIdRef.current === chatId) setError((e as Error).message);
@@ -182,6 +201,7 @@ export default function Home() {
     setActiveId(null);
     activeIdRef.current = null;
     setMessages([]);
+    setRevealingIndex(null);
     setError(null);
     setInput("");
     setSidebarOpen(false);
@@ -193,6 +213,7 @@ export default function Home() {
     setActiveId(id);
     activeIdRef.current = id;
     setMessages(chat.messages);
+    setRevealingIndex(null);
     setMode(chat.mode);
     setError(null);
     setLoading(false);
@@ -205,11 +226,13 @@ export default function Home() {
       setActiveId(null);
       activeIdRef.current = null;
       setMessages([]);
+      setRevealingIndex(null);
       setError(null);
       setLoading(false);
     }
   }
 
+  // Task handlers
   function addTask(t: { name: string; prompt: string; intervalMin: number }) {
     const task: Task = {
       id: newTaskId(),
@@ -263,6 +286,7 @@ export default function Home() {
     }
   }
 
+  // MCP handlers
   function addMcp(s: { name: string; url: string; token?: string }) {
     const server: McpServer = { id: crypto.randomUUID(), name: s.name, url: s.url, token: s.token };
     setMcpServers((prev) => [...prev, server]);
@@ -290,6 +314,7 @@ export default function Home() {
     }
   }
 
+  // Scheduler: run due tasks while the page is open.
   useEffect(() => {
     if (!loaded) return;
     const interval = window.setInterval(() => {
@@ -352,6 +377,8 @@ export default function Home() {
           error={error}
           mode={mode}
           onSuggestion={(s) => send(s)}
+          revealingIndex={revealingIndex}
+          onRevealDone={handleRevealDone}
         />
         {showBrowser && (
           <div className="mx-auto max-w-3xl">
@@ -375,6 +402,7 @@ export default function Home() {
         loading={loading}
         onInput={setInput}
         onSend={() => send()}
+        lastReply={[...messages].reverse().find((m) => m.role === "assistant")?.content ?? null}
         onVoice={(text) => {
           const base = input.trim();
           const full = base ? `${base} ${text}` : text;
