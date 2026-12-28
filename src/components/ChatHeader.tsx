@@ -13,6 +13,8 @@ export default function ChatHeader({
   menuOpen,
   onPanel,
   panelOpen,
+  onFirebase,
+  firebaseUser,
 }: {
   mode: Mode;
   onMode: (m: Mode) => void;
@@ -20,6 +22,8 @@ export default function ChatHeader({
   menuOpen: boolean;
   onPanel: () => void;
   panelOpen: boolean;
+  onFirebase: () => void;
+  firebaseUser: string | null;
 }) {
   const activeIndex = Math.max(0, MODES.findIndex((m) => m.id === mode));
   return (
@@ -53,6 +57,21 @@ export default function ChatHeader({
               <rect x="3" y="13" width="7" height="7" rx="1.5" />
               <rect x="14" y="13" width="7" height="7" rx="1.5" />
             </svg>
+          </button>
+          <button
+            type="button"
+            onClick={onFirebase}
+            aria-label="Firebase Auth"
+            title="Firebase Auth"
+            className="spring-fast grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-border bg-card/70 text-foreground shadow-sm backdrop-blur-xl hover:border-primary hover:text-primary active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {firebaseUser ? (
+              <span className="text-[12px] font-bold text-primary">{firebaseUser.charAt(0).toUpperCase()}</span>
+            ) : (
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
+              </svg>
+            )}
           </button>
           <div className="spring grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-[0_6px_16px_-4px_rgb(var(--glow)/0.6)]">
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true">
