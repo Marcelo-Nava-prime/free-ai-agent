@@ -28,6 +28,7 @@ export default function Composer({
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [transcript, setTranscript] = useState<string[]>([]);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -72,8 +73,14 @@ export default function Composer({
         setVoiceError("No se entendió el audio. Prueba otra vez.");
         return;
       }
+      // Reveal the spoken words under the message, then send.
+      const words = text.split(/\s+/);
+      setTranscript(words);
+      await new Promise((r) => window.setTimeout(r, Math.min(1400, 400 + words.length * 55)));
       onVoice(text);
+      setTranscript([]);
     } catch (e) {
+      setTranscript([]);
       setVoiceError((e as Error).message || "No se pudo transcribir el audio.");
     } finally {
       setTranscribing(false);
@@ -152,14 +159,29 @@ export default function Composer({
   }
 
   const status = transcribing
-    ? "Transcribiendo con Whisper…"
+    ? transcript.length > 0
+      ? "Enviando mensaje de voz…"
+      : "Transcribiendo con Whisper…"
     : recording
       ? "Grabando… pulsa el botón rojo para enviar."
       : voiceError || "Respuestas generadas por IA. Comprueba los datos importantes.";
+  const voiceLive = recording || transcribing;
 
   return (
     <div className="sticky bottom-0 z-20 bg-gradient-to-t from-background via-background/95 to-transparent pb-[env(safe-area-inset-bottom)] pt-3">
       <div className="mx-auto max-w-3xl px-4 pb-3">
+        {transcript.length > 0 && (
+          <div className="mb-2 flex justify-end" aria-live="polite">
+            <p className="va-transcript max-w-[85%] rounded-[18px] rounded-br-[6px] border border-border bg-card/85 px-3.5 py-2 text-[13px] leading-5 text-foreground shadow-sm backdrop-blur-xl">
+              {transcript.map((w, i) => (
+                <span key={i} className="t-stream-w" style={{ animationDelay: `${i * 55}ms` }}>
+                  {w}
+                  {i < transcript.length - 1 ? " " : ""}
+                </span>
+              ))}
+            </p>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -189,20 +211,16 @@ export default function Composer({
             title={
               transcribing ? "Transcribiendo con Whisper…" : recording ? "Detener y enviar" : "Dictar por voz"
             }
-            className={`spring-fast grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
-              recording
-                ? "border-danger/40 bg-danger/15 text-danger shadow-[0_0_0_4px_rgb(186_26_26/0.10)]"
-                : "border-border bg-muted/70 text-muted-foreground hover:text-foreground"
-            }`}
+            className={`va-mic shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${voiceLive ? "is-live" : ""}`}
           >
-            {transcribing ? (
-              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
-                <path d="M12 3a9 9 0 1 0 9 9" />
-              </svg>
-            ) : recording ? (
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
-              </svg>
+            {voiceLive ? (
+              <span className="va-wave" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
             ) : (
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -225,7 +243,9 @@ export default function Composer({
           aria-live="polite"
           className={`mt-2 text-center text-[11px] ${voiceError && !recording && !transcribing ? "text-danger" : recording ? "text-danger" : "text-muted-foreground"}`}
         >
-          {status}
+          <span key={status} className="t-text-swap">
+            {status}
+          </span>
         </p>
       </div>
     </div>

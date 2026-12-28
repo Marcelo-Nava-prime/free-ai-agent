@@ -28,7 +28,7 @@ export default function ChatMessages({
             </div>
           ) : (
             <div className="flex w-full gap-3">
-              <div className="mt-0.5 hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card/85 text-primary shadow-sm backdrop-blur-xl sm:grid" aria-hidden="true">
+              <div className="va-float mt-0.5 hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card/85 text-primary shadow-sm backdrop-blur-xl sm:grid" aria-hidden="true">
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
                   <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
                 </svg>
@@ -43,16 +43,19 @@ export default function ChatMessages({
       ))}
 
       {loading && (
-        <div className="flex animate-spring items-center gap-3" role="status" aria-label="Escribiendo">
+        <div className="flex animate-spring items-center gap-3" role="status" aria-label="Pensando">
           <div className="hidden h-8 w-8 shrink-0 place-items-center rounded-xl border border-border bg-card/85 text-primary shadow-sm backdrop-blur-xl sm:grid" aria-hidden="true">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
             </svg>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-[20px] rounded-tl-[6px] border border-border bg-card/85 px-4 py-3.5 backdrop-blur-xl">
-            <span className="dot h-2 w-2 rounded-full bg-primary" />
-            <span className="dot h-2 w-2 rounded-full bg-primary [animation-delay:0.15s]" />
-            <span className="dot h-2 w-2 rounded-full bg-primary [animation-delay:0.3s]" />
+          <div className="inline-flex items-center gap-2 rounded-[20px] rounded-tl-[6px] border border-border bg-card/85 px-4 py-3 backdrop-blur-xl">
+            <span className="t-shimmer text-[14px] font-medium" data-text="Pensando">Pensando</span>
+            <span className="flex items-center gap-1" aria-hidden="true">
+              <span className="dot h-1.5 w-1.5 rounded-full bg-primary" />
+              <span className="dot h-1.5 w-1.5 rounded-full bg-primary [animation-delay:0.15s]" />
+              <span className="dot h-1.5 w-1.5 rounded-full bg-primary [animation-delay:0.3s]" />
+            </span>
           </div>
         </div>
       )}
