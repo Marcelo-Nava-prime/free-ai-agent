@@ -7,6 +7,8 @@ import ChatSidebar from "@/components/ChatSidebar";
 import Composer from "@/components/Composer";
 import CoworkPanel from "@/components/CoworkPanel";
 import BrowserView from "@/components/BrowserView";
+import FirebasePanel from "@/components/FirebasePanel";
+import type { User } from "@/lib/firebase";
 import { loadChats, saveChats, newChatId, titleFor, type Chat } from "@/lib/chats";
 import type { Message, Mode } from "@/lib/modes";
 import { loadTasks, saveTasks, newTaskId, isDue, type Task } from "@/lib/tasks";
@@ -24,7 +26,6 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  // Cowork panel state
   const [panelOpen, setPanelOpen] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
@@ -32,6 +33,8 @@ export default function Home() {
   const [composioSessionId, setComposioSessionId] = useState<string | null>(null);
   const [browserUrl, setBrowserUrl] = useState<string | null>(null);
   const [showBrowser, setShowBrowser] = useState(false);
+  const [firebaseOpen, setFirebaseOpen] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [browserShot, setBrowserShot] = useState<string | null>(null);
   const [runningTaskId, setRunningTaskId] = useState<string | null>(null);
   const [testingMcpId, setTestingMcpId] = useState<string | null>(null);
@@ -100,7 +103,6 @@ export default function Home() {
     [],
   );
 
-  // Update browser live view from tool results.
   function ingestToolCalls(toolCalls?: { name: string; result: string }[]) {
     if (!toolCalls) return;
     for (const tc of toolCalls) {
@@ -117,7 +119,6 @@ export default function Home() {
     let text = (textOverride ?? input).trim();
     if (!text || loading) return;
 
-    // @browser command: show the interactive browser in the chat.
     if (text.toLowerCase().includes("@browser")) {
       const after = text.replace(/@browser/i, "").trim();
       setShowBrowser(true);
@@ -209,7 +210,6 @@ export default function Home() {
     }
   }
 
-  // Task handlers
   function addTask(t: { name: string; prompt: string; intervalMin: number }) {
     const task: Task = {
       id: newTaskId(),
@@ -263,7 +263,6 @@ export default function Home() {
     }
   }
 
-  // MCP handlers
   function addMcp(s: { name: string; url: string; token?: string }) {
     const server: McpServer = { id: crypto.randomUUID(), name: s.name, url: s.url, token: s.token };
     setMcpServers((prev) => [...prev, server]);
@@ -291,7 +290,6 @@ export default function Home() {
     }
   }
 
-  // Scheduler: run due tasks while the page is open.
   useEffect(() => {
     if (!loaded) return;
     const interval = window.setInterval(() => {
@@ -316,6 +314,8 @@ export default function Home() {
         menuOpen={sidebarOpen}
         onPanel={() => setPanelOpen(true)}
         panelOpen={panelOpen}
+        onFirebase={() => setFirebaseOpen(true)}
+        firebaseUser={firebaseUser?.email || firebaseUser?.uid || null}
       />
       <ChatSidebar
         open={sidebarOpen}
@@ -361,6 +361,11 @@ export default function Home() {
             />
           </div>
         )}
+        <FirebasePanel
+          open={firebaseOpen}
+          onClose={() => setFirebaseOpen(false)}
+          onAuthChange={setFirebaseUser}
+        />
         <div className="mx-auto max-w-3xl">
           <div ref={bottomRef} />
         </div>
