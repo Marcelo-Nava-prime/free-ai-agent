@@ -8,12 +8,21 @@ import Composer from "@/components/Composer";
 import CoworkPanel from "@/components/CoworkPanel";
 import BrowserView from "@/components/BrowserView";
 import FirebasePanel from "@/components/FirebasePanel";
+import SettingsPanel from "@/components/SettingsPanel";
+import LiveConsole from "@/components/LiveConsole";
 import type { User } from "@/lib/firebase";
 import { loadChats, saveChats, newChatId, titleFor, type Chat } from "@/lib/chats";
 import type { Message, Mode } from "@/lib/modes";
 import { loadTasks, saveTasks, newTaskId, isDue, type Task } from "@/lib/tasks";
 import { loadMcpServers, saveMcpServers } from "@/lib/mcpSettings";
 import type { McpServer } from "@/lib/mcp";
+import {
+  DEFAULT_VOICE_SETTINGS,
+  loadVoiceSettings,
+  saveVoiceSettings,
+  type VoiceSettings,
+} from "@/lib/voiceSettings";
+import { speak, stopSpeaking } from "@/lib/speechClient";
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -40,6 +49,8 @@ export default function Home() {
   const [browserShot, setBrowserShot] = useState<string | null>(null);
   const [runningTaskId, setRunningTaskId] = useState<string | null>(null);
   const [testingMcpId, setTestingMcpId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>(DEFAULT_VOICE_SETTINGS);
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -47,11 +58,16 @@ export default function Home() {
   activeIdRef.current = activeId;
   const modeRef = useRef<Mode>("chat");
   modeRef.current = mode;
+  const messagesRef = useRef<Message[]>([]);
+  const loadingRef = useRef(false);
+  const voiceSettingsRef = useRef<VoiceSettings>(DEFAULT_VOICE_SETTINGS);
+  voiceSettingsRef.current = voiceSettings;
 
   useEffect(() => {
     setChats(loadChats());
     setTasks(loadTasks());
     setMcpServers(loadMcpServers());
+    setVoiceSettings(loadVoiceSettings());
     try {
       let uid = window.localStorage.getItem("betas.userId");
       if (!uid) {
@@ -77,6 +93,10 @@ export default function Home() {
   useEffect(() => {
     if (loaded) saveMcpServers(mcpServers);
   }, [mcpServers, loaded]);
+
+  useEffect(() => {
+    if (loaded) saveVoiceSettings(voiceSettings);
+  }, [voiceSettings, loaded]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -131,9 +151,9 @@ export default function Home() {
     }
   }
 
-  async function send(textOverride?: string) {
+  async function send(textOverride?: string, opts?: { speak?: boolean }): Promise<string | null> {
     let text = (textOverride ?? input).trim();
-    if (!text || loading) return;
+    if (!text || loadingRef.current) return null;
 
     // @browser command: show the interactive browser in the chat.
     if (text.toLowerCase().includes("@browser")) {
@@ -143,19 +163,21 @@ export default function Home() {
       text = after;
       if (!text) {
         setInput("");
-        return;
+        return null;
       }
     }
-    const newMsgs: Message[] = [...messages, { role: "user", content: text }];
+    const newMsgs: Message[] = [...messagesRef.current, { role: "user", content: text }];
     const chatId = activeId ?? newChatId();
     const chatMode = mode;
     if (!activeId) {
       setActiveId(chatId);
       activeIdRef.current = chatId;
     }
+    messagesRef.current = newMsgs;
     setMessages(newMsgs);
     setRevealingIndex(null);
     setInput("");
+    loadingRef.current = true;
     setLoading(true);
     setError(null);
     upsertChat(
@@ -186,12 +208,25 @@ export default function Home() {
         () => ({ id: chatId, title: titleFor(newMsgs), mode: chatMode, messages: [...newMsgs, reply], updatedAt: Date.now() }),
       );
       if (activeIdRef.current === chatId) {
-        setMessages((prev) => [...prev, reply]);
+        const next = [...messagesRef.current, reply];
+        messagesRef.current = next;
+        setMessages(next);
         setRevealingIndex(newMsgs.length);
+        const shouldSpeak = opts?.speak ?? (chatMode !== "live" && voiceSettingsRef.current.autoSpeak);
+        if (shouldSpeak && typeof data.reply === "string" && data.reply.trim()) {
+          void speak(data.reply, voiceSettingsRef.current.voiceId, `msg-${newMsgs.length}`).catch((e) => {
+            if (activeIdRef.current === chatId) {
+              setError((e as Error).message || "No se pudo reproducir la voz.");
+            }
+          });
+        }
       }
+      return typeof data.reply === "string" ? data.reply : "";
     } catch (e) {
       if (activeIdRef.current === chatId) setError((e as Error).message);
+      return null;
     } finally {
+      loadingRef.current = false;
       if (activeIdRef.current === chatId) setLoading(false);
     }
   }
@@ -200,11 +235,13 @@ export default function Home() {
     if (loading) return;
     setActiveId(null);
     activeIdRef.current = null;
+    messagesRef.current = [];
     setMessages([]);
     setRevealingIndex(null);
     setError(null);
     setInput("");
     setSidebarOpen(false);
+    stopSpeaking();
   }
 
   function openChat(id: string) {
@@ -212,9 +249,11 @@ export default function Home() {
     if (!chat) return;
     setActiveId(id);
     activeIdRef.current = id;
+    messagesRef.current = chat.messages;
     setMessages(chat.messages);
     setRevealingIndex(null);
     setMode(chat.mode);
+    stopSpeaking();
     setError(null);
     setLoading(false);
     setSidebarOpen(false);
@@ -225,10 +264,13 @@ export default function Home() {
     if (activeIdRef.current === id) {
       setActiveId(null);
       activeIdRef.current = null;
+      messagesRef.current = [];
       setMessages([]);
       setRevealingIndex(null);
       setError(null);
+      loadingRef.current = false;
       setLoading(false);
+      stopSpeaking();
     }
   }
 
@@ -341,6 +383,7 @@ export default function Home() {
         panelOpen={panelOpen}
         onFirebase={() => setFirebaseOpen(true)}
         firebaseUser={firebaseUser?.email || firebaseUser?.uid || null}
+        onSettings={() => setSettingsOpen(true)}
       />
       <ChatSidebar
         open={sidebarOpen}
@@ -376,9 +419,10 @@ export default function Home() {
           loading={loading}
           error={error}
           mode={mode}
-          onSuggestion={(s) => send(s)}
+          onSuggestion={(s) => void send(s, mode === "live" ? { speak: true } : undefined)}
           revealingIndex={revealingIndex}
           onRevealDone={handleRevealDone}
+          voiceId={voiceSettings.voiceId}
         />
         {showBrowser && (
           <div className="mx-auto max-w-3xl">
@@ -393,26 +437,39 @@ export default function Home() {
           onClose={() => setFirebaseOpen(false)}
           onAuthChange={setFirebaseUser}
         />
+        <SettingsPanel
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          settings={voiceSettings}
+          onChange={setVoiceSettings}
+        />
         <div className="mx-auto max-w-3xl">
           <div ref={bottomRef} />
         </div>
       </div>
-      <Composer
-        input={input}
-        loading={loading}
-        onInput={setInput}
-        onSend={() => send()}
-        lastReply={[...messages].reverse().find((m) => m.role === "assistant")?.content ?? null}
-        onVoice={(text) => {
-          const base = input.trim();
-          const full = base ? `${base} ${text}` : text;
-          if (loading) {
-            setInput(full);
-            return;
-          }
-          void send(full);
-        }}
-      />
+      {mode === "live" ? (
+        <LiveConsole
+          voiceId={voiceSettings.voiceId}
+          onSend={(text) => send(text, { speak: false })}
+        />
+      ) : (
+        <Composer
+          input={input}
+          loading={loading}
+          onInput={setInput}
+          onSend={() => void send()}
+          lastReply={[...messages].reverse().find((m) => m.role === "assistant")?.content ?? null}
+          onVoice={(text) => {
+            const base = input.trim();
+            const full = base ? `${base} ${text}` : text;
+            if (loading) {
+              setInput(full);
+              return;
+            }
+            void send(full);
+          }}
+        />
+      )}
     </main>
   );
 }
