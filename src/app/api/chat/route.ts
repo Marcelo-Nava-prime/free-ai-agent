@@ -22,6 +22,7 @@ const SYSTEM_PROMPTS: Record<Mode, string> = {
   chat: "You are a helpful, friendly AI assistant. Answer questions clearly and concisely. Use tools only when needed." + FORMAT_NOTE,
   cowork: "You are a capable AI coworker. Help with coding, writing reports, and practical tasks. Use tools (web_search, get_page, calculator, browser_*, MCP tools) when they help. For web tasks, navigate, click and type as needed, and report what you do. Be thorough but concise." + FORMAT_NOTE,
   computer: "You are an advanced AI engineer. Help build apps, analyze complex problems, and do heavy work. Use all available tools. Plan before acting and verify results." + FORMAT_NOTE,
+  live: "You are Betas in Live mode: a friendly voice assistant. The user talks to you and your reply is read aloud. Answer in the user's language. Keep answers short, natural and easy to listen to (one to three sentences unless the user asks for more). Do not use Markdown formatting, lists, tables or code blocks; write plain sentences.",
 };
 
 async function runModel(
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
     if (!Array.isArray(userMessages) || userMessages.length === 0) {
       return NextResponse.json({ error: "messages required" }, { status: 400 });
     }
-    const mode: Mode = body.mode === "cowork" || body.mode === "computer" ? body.mode : "chat";
+    const mode: Mode = body.mode === "cowork" || body.mode === "computer" || body.mode === "live" ? body.mode : "chat";
     const composioUserId: string | undefined =
       typeof body.composioUserId === "string" ? body.composioUserId : undefined;
     const composioSessionId: string | undefined =

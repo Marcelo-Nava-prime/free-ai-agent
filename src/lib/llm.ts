@@ -1,13 +1,16 @@
 import OpenAI from "openai";
 
 export type Provider = "groq" | "openrouter";
-export type Mode = "chat" | "cowork" | "computer";
+export type Mode = "chat" | "cowork" | "computer" | "live";
 
-// Model tiers: basic (Chat), medium (Cowork), complex (Computer).
+const CHAT_MODEL = process.env.OPENROUTER_MODEL_CHAT || "deepseek/deepseek-v4.1-flash-1214";
+
+// Model tiers: basic (Chat), medium (Cowork), complex (Computer), voice (Live).
 const MODE_MODELS: Record<Mode, string> = {
-  chat: process.env.OPENROUTER_MODEL_CHAT || "deepseek/deepseek-v4.1-flash-1214",
+  chat: CHAT_MODEL,
   cowork: process.env.OPENROUTER_MODEL_COWORK || "nvidia/nemotron-3.5-super-vl:free",
   computer: process.env.OPENROUTER_MODEL_COMPUTER || "nvidia/nemotron-3-ultra-550b-a55b:free",
+  live: process.env.OPENROUTER_MODEL_LIVE || CHAT_MODEL,
 };
 
 // If a model is down or rate-limited, try the next one.
@@ -15,6 +18,7 @@ const FALLBACK_MODELS: Record<Mode, string[]> = {
   chat: ["liquid/lfm-3-1.7b:free"],
   cowork: ["nvidia/nemotron-3.5-lightning:free", "z-ai/glm-5.3:free"],
   computer: ["nvidia/nemotron-3.5-super-vl:free", "z-ai/glm-5.3:free"],
+  live: ["liquid/lfm-3-1.7b:free"],
 };
 
 export function getLLMClient(mode: Mode = "chat"): {

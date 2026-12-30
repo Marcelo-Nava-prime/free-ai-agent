@@ -1,4 +1,4 @@
-export type Mode = "chat" | "cowork" | "computer";
+export type Mode = "chat" | "cowork" | "computer" | "live";
 
 export type ToolCall = { name: string; args: Record<string, unknown>; result: string };
 
@@ -26,5 +26,11 @@ export const MODES: { id: Mode; label: string; hint: string; suggestions: string
     label: "Computer",
     hint: "Tareas complejas con herramientas.",
     suggestions: ["Investiga un tema a fondo", "Planifica un proyecto", "Compara opciones"],
+  },
+  {
+    id: "live",
+    label: "Live",
+    hint: "Habla con Betas y escucha su respuesta con voz.",
+    suggestions: ["Cuéntame un dato curioso", "Dime un chiste corto", "Ayúdame a practicar español"],
   },
 ];
