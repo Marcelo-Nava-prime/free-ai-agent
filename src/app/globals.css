@@ -409,6 +409,50 @@ body {
 .va-bottom { padding: 12px 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .va-caption { font-size: 12px; line-height: 16px; color: var(--stage-muted); text-align: center; }
 
+/* Live mode: big voice button with bars ("rayas") */
+.live-mic {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: var(--primary-foreground);
+  box-shadow: 0 12px 28px -12px rgb(var(--glow) / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  cursor: pointer;
+  transition:
+    transform var(--press-dur) var(--ease-smooth-out),
+    background-color var(--press-dur) var(--ease-smooth-out),
+    color var(--press-dur) var(--ease-smooth-out),
+    box-shadow var(--press-dur) var(--ease-smooth-out);
+}
+.live-mic:hover { filter: brightness(1.06); }
+.live-mic:active { transform: scale(0.93); }
+.live-mic:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+.live-mic.is-active {
+  background: linear-gradient(135deg, #d94848, var(--danger));
+  color: #ffffff;
+}
+.live-wave { display: flex; align-items: center; gap: 3px; height: 30px; }
+.live-wave i { display: block; width: 3px; height: 10px; border-radius: 2px; background: currentColor; }
+.live-wave i:nth-child(1), .live-wave i:nth-child(7) { height: 8px; }
+.live-wave i:nth-child(2), .live-wave i:nth-child(6) { height: 16px; }
+.live-wave i:nth-child(3), .live-wave i:nth-child(5) { height: 24px; }
+.live-wave i:nth-child(4) { height: 30px; }
+.live-mic.is-active .live-wave i { animation: live-wave var(--wave-dur) ease-in-out infinite; }
+.live-mic.is-active .live-wave i:nth-child(2) { animation-delay: calc(var(--wave-dur) * -0.25); }
+.live-mic.is-active .live-wave i:nth-child(3) { animation-delay: calc(var(--wave-dur) * -0.5); }
+.live-mic.is-active .live-wave i:nth-child(4) { animation-delay: calc(var(--wave-dur) * -0.75); }
+.live-mic.is-active .live-wave i:nth-child(5) { animation-delay: calc(var(--wave-dur) * -0.35); }
+.live-mic.is-active .live-wave i:nth-child(6) { animation-delay: calc(var(--wave-dur) * -0.6); }
+@keyframes live-wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.3); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
